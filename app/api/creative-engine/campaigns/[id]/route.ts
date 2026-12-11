@@ -27,7 +27,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const patch = parsed.data;
   const campaign = mutateCampaign(params.id, (c) => {
-    let next = { ...c };
+    const next = { ...c };
     if (patch.name) next.name = patch.name;
     if (patch.selectedAngleIds) {
       const set = new Set(patch.selectedAngleIds);

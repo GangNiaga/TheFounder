@@ -1,0 +1,11 @@
+node_modules
+.next
+.next-*
+archive
+replica
+landingPAGE
+demo-data
+data
+public/content-media
+coverage
+*.d.ts

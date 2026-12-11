@@ -15,4 +15,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      # Lint runs before tests: it is seconds fast and catches the class of defect
+      # (unused imports, hook deps, unsafe JSX) that tests do not. The warning
+      # ceiling in package.json (`lint:ci`) is a ratchet — lower it, never raise it.
+      - run: npm run lint:ci
       - run: npm test
