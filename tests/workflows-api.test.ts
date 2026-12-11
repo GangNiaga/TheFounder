@@ -48,7 +48,7 @@ const basicInput = {
 
 describe('GET /api/workflows', () => {
   test('lists no workflows on a fresh install', async () => {
-    const body = await (await GET()).json();
+    const body = await (await GET(new Request('http://localhost/api/workflows'))).json();
     expect(body.workflows).toEqual([]);
   });
 });

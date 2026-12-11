@@ -15,7 +15,7 @@ beforeAll(() => {
 describe('API route handlers', () => {
   test('GET /api/agents returns seeded agents grouped with their department', async () => {
     const { GET } = await import('@/app/api/agents/route');
-    const res = await GET();
+    const res = await GET(new Request('http://localhost/api/agents'));
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(Array.isArray(body.agents)).toBe(true);
@@ -26,7 +26,7 @@ describe('API route handlers', () => {
 
   test('GET /api/departments returns ordered departments', async () => {
     const { GET } = await import('@/app/api/departments/route');
-    const res = await GET();
+    const res = await GET(new Request('http://localhost/api/departments'));
     const body = await res.json();
     expect(body.departments.length).toBeGreaterThanOrEqual(4);
     const orders = body.departments.map((d: { order: number }) => d.order);
@@ -35,7 +35,7 @@ describe('API route handlers', () => {
 
   test('GET /api/tools returns the integrations grid', async () => {
     const { GET } = await import('@/app/api/tools/route');
-    const res = await GET();
+    const res = await GET(new Request('http://localhost/api/tools'));
     const body = await res.json();
     expect(body.tools).toEqual([]);
   });
@@ -54,14 +54,14 @@ describe('API route handlers', () => {
 
   test('GET /api/roadmap returns items grouped by quarter', async () => {
     const { GET } = await import('@/app/api/roadmap/route');
-    const res = await GET();
+    const res = await GET(new Request('http://localhost/api/roadmap'));
     const body = await res.json();
     expect(body.quarters).toEqual([]);
   });
 
   test('GET /api/metrics returns analytics metrics', async () => {
     const { GET } = await import('@/app/api/metrics/route');
-    const res = await GET();
+    const res = await GET(new Request('http://localhost/api/metrics'));
     const body = await res.json();
     expect(body.metrics).toEqual([]);
   });
@@ -201,7 +201,7 @@ describe('API route handlers', () => {
     expect(created.post.status).toBe('queued');
     expect(created.post.platforms).toEqual(['instagram', 'tiktok']);
 
-    const list = await route.GET();
+    const list = await route.GET(new Request('http://localhost/api/social/posts'));
     const body = await list.json();
     expect(body.posts.some((p: { id: string }) => p.id === created.post.id)).toBe(true);
   });

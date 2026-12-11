@@ -1,13 +1,15 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/lib/data';
+import { page, readListWindow } from '@/lib/api/window';
 import { CONTACT_TIERS } from '@/lib/life-map';
 import { ContactTagSchema } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  return NextResponse.json({ tiers: CONTACT_TIERS, tags: getDb().contactTags.all() });
+export async function GET(request: Request) {
+  const { rows, total } = page(getDb().contactTags.all(), readListWindow(request));
+  return NextResponse.json({ tiers: CONTACT_TIERS, tags: rows, total });
 }
 
 export async function POST(request: Request) {

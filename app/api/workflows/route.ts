@@ -1,16 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/data';
+import { page, readListWindow } from '@/lib/api/window';
 import { WorkflowSchema, type Workflow } from '@/lib/schemas';
 import { WorkflowInputSchema, buildWorkflowSteps, slugifyWorkflowName } from './shared';
 
 export const dynamic = 'force-dynamic';
 
-/** The full workflow list — mirrors the shape app/workflows/page.tsx reads
+/** The workflow list — mirrors the shape app/workflows/page.tsx reads
  *  server-side; exposed here too so a client that only has fetch (the
  *  builder, after a save) can confirm what actually landed. */
-export async function GET() {
-  return NextResponse.json({ workflows: getDb().workflows.all() });
+export async function GET(request: Request) {
+  const { rows, total } = page(getDb().workflows.all(), readListWindow(request));
+  return NextResponse.json({ workflows: rows, total });
 }
 
 /** Creates a new workflow from the builder panel. Never touches an

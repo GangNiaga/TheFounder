@@ -2,13 +2,15 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { getDb } from '@/lib/data';
+import { page, readListWindow } from '@/lib/api/window';
 import { SocialPlatformSchema, type SocialPost } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
 
-/** The post queue, newest first. */
-export async function GET() {
-  return NextResponse.json({ posts: getDb().socialPosts.all() });
+/** The post queue, newest first — windowed, because this table only grows. */
+export async function GET(request: Request) {
+  const { rows, total } = page(getDb().socialPosts.all(), readListWindow(request));
+  return NextResponse.json({ posts: rows, total });
 }
 
 const CreateSchema = z.object({
