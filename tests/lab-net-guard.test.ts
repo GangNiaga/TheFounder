@@ -62,7 +62,10 @@ describe('AC-08-17: the dry network guard', () => {
     // the jobs whose bodies are this lane's or v1's ran clean in dry
     for (const id of ['advance', 'health', 'sync', 'discover'] as const) expect(res.ran[id]?.ok, `${id}: ${res.ran[id]?.detail}`).toBe(true);
     expect(store.spend.all().filter((s) => s.at >= '2026-10-12T04:00:00Z').every((s) => s.dry && s.actualSource === 'dry')).toBe(true);
-  }, 180_000);
+    // A full dry tick costs ~2.3 minutes on one core; the whole suite runs one
+    // worker per file, so under contention this test gets a fraction of a core.
+    // The budget is for the machine, not the work: the work is deterministic.
+  }, 420_000);
 
   test('a direct labFetch to Apify in dry throws DryNetworkError; localhost is allowed', async () => {
     await expect(labFetch('https://api.apify.com/v2/users/me')).rejects.toBeInstanceOf(DryNetworkError);

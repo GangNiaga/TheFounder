@@ -127,7 +127,9 @@ describe('Filming and scenarios', () => {
     expect(ensureFilmingFixtures(s, NOW)).toBe('refreshed');
     expect(s.priors.get(FIXTURE_MARKER)?.value).toMatchObject({ version: FIXTURE_VERSION });
     expect(ensureFilmingFixtures(s, NOW)).toBe('kept');
-  });
+    // Two full fixture worlds (one seeded, one ensured) — 6-9 s of CPU alone,
+    // far more when 373 file workers compete for the same cores.
+  }, 180_000);
 
   test('unknown scenario names fall back to full', () => {
     expect(resolveScenario('thin')).toBe('thin');
