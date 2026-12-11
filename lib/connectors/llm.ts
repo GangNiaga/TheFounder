@@ -85,7 +85,7 @@ export function createGatewayProvider(model: string = DEFAULT_MODEL): LlmProvide
       const tools = Object.fromEntries(
         (req.tools ?? []).map((t) => [
           t.name,
-          tool({ description: t.description, inputSchema: t.parameters, execute: t.execute }),
+          tool({ description: t.description, inputSchema: t.parameters, execute: t.execute } as unknown as Parameters<typeof tool>[0]),
         ]),
       );
       const messages = req.messages

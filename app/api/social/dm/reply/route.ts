@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 const ReplySchema = z.object({
   subscriberId: z.string().min(1),
   text: z.string().min(1).max(2000),
+  confirm: z.boolean().optional(),
 });
 
 /**
@@ -25,7 +26,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const { subscriberId, text } = parsed.data;
 
-  const gated = gateResponse('GLADOS_WRITES', { subscriberId, text });
+  const gated = gateResponse('GLADOS_WRITES', parsed.data);
   if (gated) return gated;
 
   const result = await sendManyChatText(subscriberId, text);

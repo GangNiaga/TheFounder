@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -6,9 +6,13 @@ import path from 'node:path';
 beforeAll(() => {
   process.env.GLADOS_DB = path.join(mkdtempSync(path.join(tmpdir(), 'glados-dm-reply-')), 'test.db');
 });
+beforeEach(() => {
+  process.env.GLADOS_WRITES = '1';
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   delete process.env.MANYCHAT_API_KEY;
+  delete process.env.GLADOS_WRITES;
 });
 
 const URL = 'http://localhost/api/social/dm/reply';
@@ -26,7 +30,7 @@ describe('POST /api/social/dm/reply', () => {
     const { getDb } = await import('@/lib/data');
     const before = getDb().social.dmMessages('instagram').filter((m) => m.direction === 'out').length;
 
-    const res = await POST(post({ subscriberId: 'ig-marcus', text: 'on it' }));
+    const res = await POST(post({ subscriberId: 'ig-marcus', text: 'on it', confirm: true }));
     expect(res.status).toBe(502);
     expect((await res.json()).ok).toBe(false);
 
@@ -56,7 +60,7 @@ describe('POST /api/social/dm/reply', () => {
       source: 'manychat',
     });
 
-    const res = await POST(post({ subscriberId: 'ig-marcus', text: 'here is pricing' }));
+    const res = await POST(post({ subscriberId: 'ig-marcus', text: 'here is pricing', confirm: true }));
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.ok).toBe(true);

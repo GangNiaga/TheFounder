@@ -78,7 +78,7 @@ function shortId(): string {
 
 export function newNode(type: NodeType, x: number, y: number, settings: Record<string, unknown> = {}): WorkflowNode {
   const spec = NODE_SPECS[type];
-  return { id: `n-${shortId()}`, type, title: spec.label, x, y, settings: spec.settings.parse(settings), runId: null, outputAssetId: null, outputText: null, error: null, resolvedAt: null };
+  return { id: `n-${shortId()}`, type, title: spec.label, x, y, settings: spec.settings.parse(settings) as Record<string, unknown>, runId: null, outputAssetId: null, outputText: null, error: null, resolvedAt: null };
 }
 
 export function newEdge(from: string, fromPort: string, to: string, toPort: string): WorkflowEdge {

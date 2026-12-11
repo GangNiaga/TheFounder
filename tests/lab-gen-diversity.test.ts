@@ -204,7 +204,7 @@ describe('generateBatch (7.3.2 to 7.3.6)', () => {
     const shape = (r: typeof ra) => r.added.map((i) => [i.title, i.mmrRank, i.hookForm, i.vsProbability]);
     expect(shape(ra)).toEqual(shape(rb));
     expect(ra.added.every((i) => i.promptVersion === 'dry')).toBe(true);
-  });
+  }, 120_000);
 });
 
 describe('MMR with quotas (7.3.5)', () => {

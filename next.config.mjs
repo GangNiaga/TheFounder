@@ -34,8 +34,6 @@ const nextConfig = {
       { source: '/content-media/ad-engine/:path*', destination: '/content-media/creative-engine/:path*' },
     ];
   },
-  typescript: { ignoreBuildErrors: true },
-  eslint: { ignoreDuringBuilds: true },
   experimental: {
     serverComponentsExternalPackages: ['better-sqlite3', 'node-ical', 'nodemailer'],
     instrumentationHook: true,

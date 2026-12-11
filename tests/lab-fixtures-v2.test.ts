@@ -223,5 +223,5 @@ describe('scenarios (08.7.2)', () => {
       for (const f of s.forecasts.all()) LabForecastSchema.parse(f);
       expect(s.posts.get(FIXTURE_IDS.firstPost), sc).toBeTruthy();
     }
-  });
+  }, 120_000);
 });

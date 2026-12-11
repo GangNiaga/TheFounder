@@ -257,7 +257,7 @@ export function labStore(db: Sqlite) {
    * costs more than the query itself. A statement is bound to its connection and can be re-bound and
    * re-run, so one compiled statement per SQL text is enough for this store's lifetime.
    */
-  const statements = new Map<string, ReturnType<Sqlite['prepare']>>();
+  const statements = new Map<string, Database.Statement<unknown[], unknown>>();
   const stmt = (sql: string) => {
     let s = statements.get(sql);
     if (!s) {

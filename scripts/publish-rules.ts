@@ -50,6 +50,7 @@ export const EXCLUDE_PREFIX: readonly string[] = [
   'operator/', // starter files for the operator's real data directory
   'deploy/', // the operator's launchd service
   'docs/projects/', // internal project folders
+  'replica/', // internal brand audits that quote the literals they found
 ];
 
 /** Never published, by pattern: the operator's photos and design screenshots. */

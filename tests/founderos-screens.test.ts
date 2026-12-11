@@ -20,10 +20,22 @@ beforeAll(() => {
   vi.stubEnv('GLADOS_MODE_FILE', path.join(root, '.glados-mode'));
   vi.stubEnv('GLADOS_DEFAULT_MODE', 'demo');
 });
-afterAll(() => {
+afterAll(async () => {
   cwd.mockRestore();
   vi.unstubAllEnvs();
-  fs.rmSync(root, { recursive: true, force: true });
+  try {
+    const { getDb } = await import('@/lib/data');
+    getDb().close();
+  } catch {}
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      fs.rmSync(root, { recursive: true, force: true });
+      return;
+    } catch (err) {
+      if (attempt === 2 || (err as NodeJS.ErrnoException).code !== 'EBUSY') throw err;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
 });
 
 describe('demo mode is the default', () => {
