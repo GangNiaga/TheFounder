@@ -67,12 +67,43 @@ function writableDir(dir: string): boolean {
   }
 }
 
+/**
+ * Set when dataDir() fell back to the OS temp directory. A read-only host
+ * (Vercel, a locked-down container) still has to boot, so the fallback stays —
+ * but the data written there is thrown away on the next cold start. Callers
+ * that care (the setup screen, a doctor check) read this to say so out loud
+ * instead of letting the operator believe their ledger persisted.
+ */
+let ephemeral = false;
+let warnedEphemeral = false;
+
+export function dataDirIsEphemeral(): boolean {
+  return ephemeral;
+}
+
+export function resetDataDirProbe(): void {
+  ephemeral = false;
+  warnedEphemeral = false;
+}
+
 /** Absolute path of the data directory currently in force. */
 export function dataDir(): string {
   const override = process.env.GLADOS_DATA_DIR;
   if (override) return path.isAbsolute(override) ? override : path.join(process.cwd(), override);
   const base = path.join(process.cwd(), filmingMode() ? FILMING_DIR : REAL_DIR);
-  if (writableDir(base)) return base;
+  if (writableDir(base)) {
+    ephemeral = false;
+    return base;
+  }
+  ephemeral = true;
+  if (!warnedEphemeral) {
+    warnedEphemeral = true;
+    console.warn(
+      `[paths] ${base} is not writable — falling back to the OS temp directory. ` +
+        'Everything written by this process is discarded on restart. ' +
+        'Point GLADOS_DATA_DIR at a writable volume to keep it.',
+    );
+  }
   return path.join(fs.realpathSync(os.tmpdir()), filmingMode() ? FILMING_DIR : REAL_DIR);
 }
 
