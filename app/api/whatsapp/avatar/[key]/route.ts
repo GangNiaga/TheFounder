@@ -15,14 +15,15 @@ export const dynamic = 'force-dynamic';
  * sit inside Media/Profile. Without both checks the path segment would be a
  * read primitive for any file the server can reach.
  */
-export async function GET(_req: Request, { params }: { params: { key: string } }) {
-  if (!/^[0-9]{5,25}$/.test(params.key)) {
+export async function GET(_req: Request, { params }: { params: Promise<{ key: string }> }) {
+  const { key } = await params;
+  if (!/^[0-9]{5,25}$/.test(key)) {
     return NextResponse.json({ error: 'bad key' }, { status: 400 });
   }
   const dbPath = resolveChatDb();
   if (!dbPath) return NextResponse.json({ error: 'whatsapp not found' }, { status: 404 });
 
-  const file = avatarPathFor(params.key);
+  const file = avatarPathFor(key);
   if (!file) return NextResponse.json({ error: 'no cached avatar' }, { status: 404 });
 
   const dir = path.resolve(profileDirFor(dbPath));

@@ -99,7 +99,8 @@ function ventureColor(c: string): string {
   return c.toLowerCase() === '#fafafa' ? 'var(--text)' : c;
 }
 
-export default function OrgChartPage({ searchParams }: { searchParams?: { venture?: string } }) {
+export default async function OrgChartPage({ searchParams: searchParamsPromise }: { searchParams?: Promise<{ venture?: string }> }) {
+  const searchParams = (await searchParamsPromise) ?? {};
   const db = getDb();
   const departments = db.departments.all();
   const agents = db.agents.all();
@@ -118,7 +119,7 @@ export default function OrgChartPage({ searchParams }: { searchParams?: { ventur
   const lastBroadcast = db.broadcasts.recent(1)[0] ?? null;
 
   // GladOS tree (glados-ui SPEC S04 §4.7, X5): same hierarchy and lens, kit presentation.
-  if (treeFor(getAppearance(), '/org') === 'glados') {
+  if (treeFor(await getAppearance(), '/org') === 'glados') {
     // a white venture mark is ink on the GladOS tokens
     const gVentureColor = (c: string) => (c.toLowerCase() === '#fafafa' ? 'var(--g-ink)' : c);
     const row = (agent: Agent, depth: number): OrgAgentRow => ({

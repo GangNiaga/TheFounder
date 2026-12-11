@@ -21,13 +21,14 @@ const Body = z.object({
 });
 
 /** Approve a version, save a manual edit as a new version, or regenerate (all beats or one) as a new version. */
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const b = parsed.data;
   const campaign = readCampaign(b.campaignId);
   if (!campaign) return NextResponse.json({ ok: false, error: 'campaign not found' }, { status: 404 });
-  const script = campaign.scripts.find((s) => s.id === params.id);
+  const script = campaign.scripts.find((s) => s.id === id);
   if (!script) return NextResponse.json({ ok: false, error: 'script not found' }, { status: 404 });
   const latest = script.versions.at(-1);
   if (!latest) return NextResponse.json({ ok: false, error: 'script has no versions' }, { status: 409 });

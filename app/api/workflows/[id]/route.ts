@@ -10,10 +10,11 @@ export const dynamic = 'force-dynamic';
  *  step id from scratch (same `buildWorkflowSteps` the create route uses),
  *  so an edit that reorders or removes a step never leaves a stale branch
  *  pointer behind. */
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const db = getDb();
-  const existing = db.workflows.get(params.id);
-  if (!existing) return NextResponse.json({ error: `unknown workflow: ${params.id}` }, { status: 404 });
+  const existing = db.workflows.get(id);
+  if (!existing) return NextResponse.json({ error: `unknown workflow: ${id}` }, { status: 404 });
 
   const parsed = WorkflowInputSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
@@ -35,10 +36,11 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 /** Deletes one workflow. The builder gates this behind an explicit confirm
  *  step client-side; the route itself just does the honest thing — 404 for
  *  an id that's already gone, 200 for a real delete. */
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const db = getDb();
-  const existing = db.workflows.get(params.id);
-  if (!existing) return NextResponse.json({ error: `unknown workflow: ${params.id}` }, { status: 404 });
-  db.workflows.remove(params.id);
+  const existing = db.workflows.get(id);
+  if (!existing) return NextResponse.json({ error: `unknown workflow: ${id}` }, { status: 404 });
+  db.workflows.remove(id);
   return NextResponse.json({ ok: true });
 }

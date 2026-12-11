@@ -14,13 +14,14 @@ export const runtime = 'nodejs';
  * launch. Success moves it to running with the workspace id; a CLI failure
  * marks it failed with the CLI's own message, never a fake success.
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const body = await req.json().catch(() => null);
   const refused = gateResponse('GLADOS_WRITES', body);
   if (refused) return refused;
 
   const db = getDb();
-  const work = db.clientWork.get(params.id);
+  const work = db.clientWork.get(id);
   if (!work) return NextResponse.json({ error: 'unknown work request' }, { status: 404 });
   if (work.status !== 'draft' && work.status !== 'failed') {
     return NextResponse.json({ error: `already ${work.status}` }, { status: 409 });

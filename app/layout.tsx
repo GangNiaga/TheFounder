@@ -70,8 +70,8 @@ function buildCommands(off: string[]): Command[] {
   return [...viewCommands().filter((c) => !c.href || !off.includes(c.href)), ...ACTION_COMMANDS, ...EXTERNAL_COMMANDS, ...agents, ...tools];
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const appearance = getAppearance();
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const appearance = await getAppearance();
   // The shell renders its GladOS look from the first byte when the cookie says
   // so (S00 §5.5); after hydration each shell piece follows html[data-ui] live.
   const ui = appearance.ui;
@@ -90,7 +90,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {/* Re-applies this browser's theme and mode after a refresh rewrites <html> (components/AppearanceSync.tsx). */}
-        <AppearanceSync server={Object.values(htmlAttributes(getAppearance())).join(' ')} />
+        <AppearanceSync server={Object.values(htmlAttributes(await getAppearance())).join(' ')} />
         {/* One toast stack for the whole app (SPEC X2): any client component calls useToast(). */}
         <ToastProvider>
           {/* Bare routes (/login, lib/bare-routes.ts) render without the shell:

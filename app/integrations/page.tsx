@@ -38,7 +38,7 @@ export default async function ConnectionsPage() {
     catalog.map((c) => ({ slug: c.slug, name: c.name, tagline: c.tagline, category: c.category, state: browseState(c), card: render(c) }));
 
   // Two trees, one fetch (glados-ui SPEC X5, S05 F05.70 to F05.73).
-  if (treeFor(getAppearance(), '/integrations') === 'glados') {
+  if (treeFor(await getAppearance(), '/integrations') === 'glados') {
     const popularOpen = popularNotConnected(catalog);
     const slots = listKeyStatuses();
     const set = slots.filter((s) => s.present).length;

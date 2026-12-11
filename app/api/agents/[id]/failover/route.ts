@@ -17,17 +17,18 @@ const Body = z.object({ model: z.string().trim().min(1).max(120) });
  * an agent defined in code (lib/agents/real.ts) has no stored model to move,
  * so it answers 409 and changes nothing rather than pretending.
  */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const body = await req.json().catch(() => null);
   const parsed = Body.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'model is required' }, { status: 400 });
   const db = getDb();
-  const stored = db.agents.get(params.id);
+  const stored = db.agents.get(id);
   if (!stored) {
-    if (realAgents.some((a) => a.id === params.id)) {
+    if (realAgents.some((a) => a.id === id)) {
       return NextResponse.json({ error: 'this agent is defined in code (lib/agents/real.ts); its model is not stored here, nothing changed' }, { status: 409 });
     }
-    return NextResponse.json({ error: `unknown agent: ${params.id}` }, { status: 404 });
+    return NextResponse.json({ error: `unknown agent: ${id}` }, { status: 404 });
   }
   if (stored.model === parsed.data.model) return NextResponse.json({ ok: true, agentId: stored.id, model: stored.model, changed: false });
   if (!isConfirmed(body)) {

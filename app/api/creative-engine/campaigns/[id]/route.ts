@@ -16,17 +16,19 @@ const PatchSchema = z.object({
   adsWanted: z.number().int().min(0).max(50).optional(),
 });
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const campaign = readCampaign(params.id);
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const campaign = readCampaign(id);
   if (!campaign) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
   return NextResponse.json({ ok: true, campaign, runs: listRuns(campaign.id) });
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const parsed = PatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const patch = parsed.data;
-  const campaign = mutateCampaign(params.id, (c) => {
+  const campaign = mutateCampaign(id, (c) => {
     const next = { ...c };
     if (patch.name) next.name = patch.name;
     if (patch.selectedAngleIds) {
@@ -57,7 +59,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   return NextResponse.json({ ok: true, campaign });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
-  deleteCampaign(params.id);
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  deleteCampaign(id);
   return NextResponse.json({ ok: true });
 }

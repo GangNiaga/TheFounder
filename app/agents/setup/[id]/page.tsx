@@ -15,15 +15,16 @@ import { SetupG } from '@/components/agents/SetupG';
 
 export const dynamic = 'force-dynamic';
 
-export default function AgentSetupPage({ params }: { params: { id: string } }) {
-  const agent = getDb().agents.all().find((a) => a.id === params.id);
+export default async function AgentSetupPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const agent = getDb().agents.all().find((a) => a.id === id);
   if (!agent) notFound();
   const spec = setupFor(agent.id);
   const keys = new Map(listKeyStatuses().map((k) => [k.envVar, k]));
   const avatar = agentAvatars().get(agent.id) ?? null;
 
   // GladOS tree (glados-ui SPEC S04 §4.2): G_READY lists the route pattern.
-  if (treeFor(getAppearance(), '/agents/setup/:id') === 'glados') {
+  if (treeFor(await getAppearance(), '/agents/setup/:id') === 'glados') {
     const envVars = (spec?.steps ?? []).flatMap((s) => (s.kind === 'env' ? [s.envVar] : []));
     return (
       <SetupG

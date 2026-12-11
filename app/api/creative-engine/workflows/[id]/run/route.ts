@@ -24,17 +24,18 @@ const Body = z.object({
  * carries on from there. With `dryRunPlan` it only answers what would be
  * submitted, from the same scope rule the engine uses (S05b FR-58, FR-60).
  */
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const parsed = Body.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const b = parsed.data;
   if (b.dryRunPlan) {
-    const plan = planWorkflow(params.id, b.scope ?? 'all', b.nodeId ?? null);
+    const plan = planWorkflow(id, b.scope ?? 'all', b.nodeId ?? null);
     if (!plan) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
     return NextResponse.json({ ok: true, plan });
   }
   try {
-    const w = await startWorkflow(params.id, { override: !!b.override, scope: b.scope ?? 'all', nodeId: b.nodeId ?? null });
+    const w = await startWorkflow(id, { override: !!b.override, scope: b.scope ?? 'all', nodeId: b.nodeId ?? null });
     const runs = listRuns(w.campaignId);
     const st = (runId: string) => runs.find((r) => r.id === runId)?.status ?? null;
     return NextResponse.json({ ok: true, workflow: w, status: Object.fromEntries(w.nodes.map((n) => [n.id, nodeStatus(w, n, st)])), problems: validateGraph(w) });

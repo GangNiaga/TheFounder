@@ -33,7 +33,7 @@ export default async function SetupPage() {
   const filmingPinned = Boolean(process.env.GLADOS_DATA_DIR) || process.env.DEMO_MODE === '0' || process.env.DEMO_MODE === '1';
 
   // Two trees, one data fetch (glados-ui SPEC X5, S05 F05.90 to F05.95).
-  if (treeFor(getAppearance(), '/setup') === 'glados') {
+  if (treeFor(await getAppearance(), '/setup') === 'glados') {
     const keyState = Object.fromEntries([...keys].map(([k, v]) => [k, { present: v.present, masked: v.masked }]));
     const firstOpen = setup.phases.flatMap((p) => p.steps).find((s) => s.status === 'open')?.id ?? null;
     return (
@@ -54,7 +54,7 @@ export default async function SetupPage() {
         />
         <section className="kg-section" aria-labelledby="setup-appearance">
           <GSectionHeader size={22} id="setup-appearance" title="Appearance" caption="How every page looks. Changes apply immediately." />
-          <AppearancePicker initial={getStoredAppearance()} rollout={rolloutProgress()} />
+          <AppearancePicker initial={await getStoredAppearance()} rollout={rolloutProgress()} />
         </section>
         <section className="kg-section" id="modules" aria-labelledby="setup-modules">
           <GSectionHeader size={22} id="setup-modules" title="Modules" caption="Which pages this OS shows. A module that is off leaves the sidebar, search and number keys; its data is kept." />
@@ -102,7 +102,7 @@ export default async function SetupPage() {
       <section className="mb-10 max-w-[860px]">
         <Label rule>Appearance</Label>
         <p className="mb-3 mt-2 text-[12.5px] text-os-dim">How every page looks. Changes apply immediately.</p>
-        <AppearancePicker initial={getStoredAppearance()} rollout={rolloutProgress()} />
+        <AppearancePicker initial={await getStoredAppearance()} rollout={rolloutProgress()} />
       </section>
 
       {/* Modules: which sidebar views this install shows (lib/modules.ts). */}

@@ -34,16 +34,10 @@ const nextConfig = {
       { source: '/content-media/ad-engine/:path*', destination: '/content-media/creative-engine/:path*' },
     ];
   },
-  experimental: {
-    serverComponentsExternalPackages: ['better-sqlite3', 'node-ical', 'nodemailer'],
-    instrumentationHook: true,
-  },
-  webpack: (config) => {
-    config.watchOptions = {
-      ignored: ['**/swapfile.sys', '**/pagefile.sys', '**/hiberfil.sys'],
-    };
-    return config;
-  },
+  // Native/server-only modules stay out of the bundle. Promoted from
+  // experimental.serverComponentsExternalPackages in Next 15
+  // (node_modules/next/dist/docs/app/guides/upgrading/version-15.md#serverexternalpackages).
+  serverExternalPackages: ['better-sqlite3', 'node-ical', 'nodemailer'],
 };
 
 export default nextConfig;

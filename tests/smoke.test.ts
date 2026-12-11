@@ -47,14 +47,14 @@ const PAGES: PageEntry[] = [
   // fo/clients (founderos-ui pages/clients.md, lead-magnets.md)
   { file: 'clients/page.tsx', load: () => import('@/app/clients/page'), props: { searchParams: {} } },
   { file: 'lead-magnets/page.tsx', load: () => import('@/app/lead-magnets/page'), props: { searchParams: {} } },
-  { file: 'agents/setup/[id]/page.tsx', load: () => import('@/app/agents/setup/[id]/page'), props: { params: { id: 'crm-pulse' } } },
+  { file: 'agents/setup/[id]/page.tsx', load: () => import('@/app/agents/setup/[id]/page'), props: { params: Promise.resolve({ id: 'crm-pulse' }) } },
   { file: 'setup/page.tsx', load: () => import('@/app/setup/page') },
   { file: 'database/page.tsx', load: () => import('@/app/database/page') },
   { file: 'compute/page.tsx', load: () => import('@/app/compute/page') },
   { file: 'usage/page.tsx', load: () => import('@/app/usage/page'), props: { searchParams: {} } },
   { file: 'login/page.tsx', load: () => import('@/app/login/page'), clientOnly: true },
   { file: 'social/page.tsx', load: () => import('@/app/social/page') },
-  { file: 'social/[platform]/page.tsx', load: () => import('@/app/social/[platform]/page'), props: { params: { platform: 'instagram' } } },
+  { file: 'social/[platform]/page.tsx', load: () => import('@/app/social/[platform]/page'), props: { params: Promise.resolve({ platform: 'instagram' }) } },
   { file: 'social/beehiiv/page.tsx', load: () => import('@/app/social/beehiiv/page') },
   { file: 'adpilot/page.tsx', load: () => import('@/app/adpilot/page'), props: { searchParams: {} } },
   { file: 'creative-engine/page.tsx', load: () => import('@/app/creative-engine/page'), props: { searchParams: {} } },
@@ -86,7 +86,7 @@ const PAGES: PageEntry[] = [
   { file: 'lab/ledger/page.tsx', load: () => import('@/app/lab/ledger/page'), props: { searchParams: {} } },
   { file: 'lab/creatorverse/page.tsx', load: () => import('@/app/lab/creatorverse/page'), props: { searchParams: {} } },
   // Content Lab v2 frames gate (02 §16): standalone, no DB. Every state renders in tests/lab-frames-route.test.ts.
-  { file: 'lab-frames/[state]/page.tsx', load: () => import('@/app/lab-frames/[state]/page'), props: { params: { state: 'default' } } },
+  { file: 'lab-frames/[state]/page.tsx', load: () => import('@/app/lab-frames/[state]/page'), props: { params: Promise.resolve({ state: 'default' }) } },
   // Dev-only G kit gallery (lane 1d); notFound() in production, out of the nav.
   { file: 'dev/g-kit/page.tsx', load: () => import('@/app/dev/g-kit/page') },
   { file: 'dev/l-kit/page.tsx', load: () => import('@/app/dev/l-kit/page') },
@@ -155,7 +155,7 @@ describe('Content Lab v2 routes render', () => {
   test.each(ROUTES)('/lab %s: blank and sample', async (_id, load) => {
     const { default: Page } = await load();
     for (const searchParams of [{}, { sample: '1' }, { sample: '1', post: 'fx-p-0001' }]) {
-      const html = renderWithRouter((await Page({ searchParams })) as ReactElement);
+      const html = renderWithRouter((await Page({ searchParams: Promise.resolve(searchParams) })) as ReactElement);
       expect(html).toContain('data-lab-root');
       expect(html).toContain('Content Lab');
     }
@@ -174,7 +174,7 @@ describe('Creative Engine states render', () => {
   afterAll(() => spy.mockRestore());
   const render = async (searchParams: Record<string, string>) => {
     const { default: Page } = await import('@/app/creative-engine/page');
-    return renderToStaticMarkup((await Page({ searchParams })) as ReactElement);
+    return renderToStaticMarkup((await Page({ searchParams: Promise.resolve(searchParams) })) as ReactElement);
   };
   const withEmptyStores = async <T,>(fn: () => Promise<T>): Promise<T> => {
     const dir = mkdtempSync(path.join(tmpdir(), 'glados-smoke-ce-'));
@@ -206,7 +206,7 @@ describe('Creative Engine states render', () => {
 
   test('/adpilot?ad= with an id that is nowhere still renders (the toast is client-side)', async () => {
     const { default: Page } = await import('@/app/adpilot/page');
-    const html = await withEmptyStores(async () => renderToStaticMarkup(Page({ searchParams: { ad: 'not-stored' } }) as ReactElement));
+    const html = await withEmptyStores(async () => renderToStaticMarkup((await Page({ searchParams: Promise.resolve({ ad: 'not-stored' }) })) as ReactElement));
     // Classic renders the [data-adpilot] deck, the GladOS style its .ap-g page (lib/g-ready.ts)
     expect(html).toMatch(/data-adpilot|class="g-page ap-g"/);
   }, 20_000);
