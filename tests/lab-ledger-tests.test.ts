@@ -84,7 +84,7 @@ describe('confirmed by test (06 10.6)', () => {
 
 describe('test API (06 10.7)', () => {
   let store: LabStore;
-  let routes: { create: (r: Request) => Promise<Response>; patch: (r: Request, c: { params: { id: string } }) => Promise<Response>; judge: (r: Request, c: { params: { id: string } }) => Promise<Response> };
+  let routes: { create: (r: Request) => Promise<Response>; patch: (r: Request, c: { params: Promise<{ id: string }> }) => Promise<Response>; judge: (r: Request, c: { params: Promise<{ id: string }> }) => Promise<Response> };
   beforeAll(async () => {
     process.env.GLADOS_DB = path.join(mkdtempSync(path.join(tmpdir(), 'glados-ledger-tests-')), 'test.db');
     process.env.GLADOS_MODE_FILE = path.join(tmpdir(), 'no-such-mode-file');
@@ -116,14 +116,14 @@ describe('test API (06 10.7)', () => {
     const created = await (await routes.create(req('/api/lab/tests', 'POST', yt('long1')))).json();
     const id = created.test.id as string;
     expect(created.test.status).toBe('running');
-    const bad = await routes.patch(req(`/api/lab/tests/${id}`, 'PATCH', { arms: [{ id: 'a', variantText: 'A new title' }] }), { params: { id } });
+    const bad = await routes.patch(req(`/api/lab/tests/${id}`, 'PATCH', { arms: [{ id: 'a', variantText: 'A new title' }] }), { params: Promise.resolve({ id }) });
     expect(bad.status).toBe(409);
     expect((await bad.json()).error).toBe('Changing a variant mid-test stops it. Start a new test.');
-    const ok = await routes.patch(req(`/api/lab/tests/${id}`, 'PATCH', { arms: [{ id: 'a', metrics: { watchTimeSharePct: 41 } }], result: 'winner', winnerArm: 'b' }), { params: { id } });
+    const ok = await routes.patch(req(`/api/lab/tests/${id}`, 'PATCH', { arms: [{ id: 'a', metrics: { watchTimeSharePct: 41 } }], result: 'winner', winnerArm: 'b' }), { params: Promise.resolve({ id }) });
     expect(ok.status).toBe(200);
     expect((await ok.json()).test).toMatchObject({ status: 'done', result: 'winner', winnerArm: 'b' });
-    expect((await routes.judge(req(`/api/lab/tests/${id}/judge`, 'POST', {}), { params: { id } })).status).toBe(400); // trial_reels only
-    const stop = await routes.patch(req(`/api/lab/tests/${id}`, 'PATCH', { status: 'abandoned' }), { params: { id } });
+    expect((await routes.judge(req(`/api/lab/tests/${id}/judge`, 'POST', {}), { params: Promise.resolve({ id }) })).status).toBe(400); // trial_reels only
+    const stop = await routes.patch(req(`/api/lab/tests/${id}`, 'PATCH', { status: 'abandoned' }), { params: Promise.resolve({ id }) });
     expect((await stop.json()).test.status).toBe('abandoned');
   });
 });

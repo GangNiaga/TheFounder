@@ -14,7 +14,8 @@ export const dynamic = 'force-dynamic';
  * the trees then poll the API every 10 s while visible. Off on demo and
  * filming instances, where nothing under the home directory is read.
  */
-export default async function UsagePage({ searchParams = {} }: { searchParams?: { range?: string; sample?: string } }) {
+export default async function UsagePage({ searchParams: searchParamsPromise }: { searchParams?: Promise<{ range?: string; sample?: string }> }) {
+  const searchParams = (await searchParamsPromise) ?? {};
   const q = new URLSearchParams();
   if (searchParams.range) q.set('range', searchParams.range);
   if (searchParams.sample) q.set('sample', searchParams.sample);
@@ -25,7 +26,7 @@ export default async function UsagePage({ searchParams = {} }: { searchParams?: 
   });
   const sample = searchParams.sample === '1';
   // Trees fork on the style (glados-ui SPEC X5), every one on the same payload and view.
-  const tree = treeFor(getAppearance(), '/usage');
+  const tree = treeFor(await getAppearance(), '/usage');
   if (tree === 'glados') return <UsageG initial={payload} initialNow={now} sample={sample} />;
   if (tree === 'legacy') return <UsageLegacy initial={payload} initialNow={now} sample={sample} />;
   return <UsageClassic initial={payload} initialNow={now} sample={sample} />;

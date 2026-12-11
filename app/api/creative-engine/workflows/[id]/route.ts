@@ -18,8 +18,9 @@ function withStatus(id: string) {
   return { workflow: w, status: Object.fromEntries(w.nodes.map((n) => [n.id, nodeStatus(w, n, st)])), problems: validateGraph(w), runs: runs.filter((r) => w.nodes.some((n) => n.runId === r.id)) };
 }
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const r = withStatus(params.id);
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const r = withStatus(id);
   if (!r) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
   return NextResponse.json({ ok: true, ...r });
 }
@@ -44,32 +45,34 @@ const Patch = z.object({
   restoreRunSnapshot: z.boolean().optional(),
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const parsed = Patch.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.message }, { status: 400 });
   const p = parsed.data;
-  const current = readWorkflow(params.id);
+  const current = readWorkflow(id);
   if (!current) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
   const layout = p.layout ?? (p.nodes || p.edges ? toLayout({ nodes: p.nodes ?? current.nodes, edges: p.edges ?? current.edges }) : null);
   const expect = { stampLayout: true, ...(p.baseUpdatedAt !== undefined && !p.force ? { expectUpdatedAt: p.baseUpdatedAt } : {}) };
   try {
-    if (layout || p.name !== undefined) mutateWorkflow(params.id, (x) => ({ ...(layout ? mergeLayout(x, layout) : x), name: p.name ?? x.name }), expect);
+    if (layout || p.name !== undefined) mutateWorkflow(id, (x) => ({ ...(layout ? mergeLayout(x, layout) : x), name: p.name ?? x.name }), expect);
     else if (expect.expectUpdatedAt !== undefined && expect.expectUpdatedAt !== designStamp(current) && expect.expectUpdatedAt !== current.updatedAt) throw new WorkflowConflictError(current);
   } catch (err) {
     if (err instanceof WorkflowConflictError) return NextResponse.json({ ok: false, kind: 'conflict', error: err.message, workflow: err.current }, { status: 409 });
     if (err instanceof LayoutError) return NextResponse.json({ ok: false, kind: 'layout', error: err.message }, { status: 400 });
     throw err;
   }
-  if (p.reset) resetWorkflow(params.id);
-  if (p.restoreRunSnapshot && !restoreResetSnapshot(params.id)) return NextResponse.json({ ok: false, error: 'nothing to restore: the run results were already restored or a new run started' }, { status: 410 });
-  const view = withStatus(params.id);
+  if (p.reset) resetWorkflow(id);
+  if (p.restoreRunSnapshot && !restoreResetSnapshot(id)) return NextResponse.json({ ok: false, error: 'nothing to restore: the run results were already restored or a new run started' }, { status: 410 });
+  const view = withStatus(id);
   if (!view) return NextResponse.json({ ok: false, error: 'not found' }, { status: 404 });
   return NextResponse.json({ ok: true, ...view });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
-  if (!readWorkflow(params.id)) return NextResponse.json({ ok: true, alreadyGone: true });
-  deleteWorkflow(params.id);
-  if (readWorkflow(params.id)) return NextResponse.json({ ok: false, error: 'the workflow file could not be removed' }, { status: 500 });
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!readWorkflow(id)) return NextResponse.json({ ok: true, alreadyGone: true });
+  deleteWorkflow(id);
+  if (readWorkflow(id)) return NextResponse.json({ ok: false, error: 'the workflow file could not be removed' }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

@@ -15,9 +15,10 @@ const RunRequestSchema = z.object({ campaignId: z.string().min(1) });
  * pipeline that goes stale after the catalog changes still fails honestly
  * instead of queuing a broken spec.
  */
-export async function POST(request: Request, { params }: { params: { id: string } }) {
-  const pipeline = getPipeline(params.id);
-  if (!pipeline) return NextResponse.json({ error: `unknown pipeline: ${params.id}` }, { status: 404 });
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const pipeline = getPipeline(id);
+  if (!pipeline) return NextResponse.json({ error: `unknown pipeline: ${id}` }, { status: 404 });
 
   const parsed = RunRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'a campaignId is required' }, { status: 400 });

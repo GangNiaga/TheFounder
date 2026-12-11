@@ -10,13 +10,14 @@ export const runtime = 'nodejs';
  * (`conductor`) reads the latest Wizard project; every other agent reads
  * agent_messages. Unknown agent: 404. Reads local stores only.
  */
-export async function GET(req: Request, { params }: { params: { agentId: string } }) {
+export async function GET(req: Request, { params }: { params: Promise<{ agentId: string }> }) {
+  const { agentId } = await params;
   const url = new URL(req.url);
-  const t = buildThread(getDb(), params.agentId, req.url, {
+  const t = buildThread(getDb(), agentId, req.url, {
     before: url.searchParams.get('before'),
     limit: Number(url.searchParams.get('limit')) || undefined,
   });
-  if (!t) return NextResponse.json({ error: `unknown agent: ${params.agentId}` }, { status: 404 });
+  if (!t) return NextResponse.json({ error: `unknown agent: ${agentId}` }, { status: 404 });
   const { messages, hasMore, mode, sample, ...agent } = t;
   return NextResponse.json({ agent: { id: agent.agentId, name: agent.name, description: agent.role, avatar: agent.avatar, source: agent.source, projectName: agent.projectName }, messages, hasMore, mode, sample });
 }

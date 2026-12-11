@@ -41,9 +41,9 @@ import { filmingMode } from '@/lib/paths';
 export const dynamic = 'force-dynamic';
 
 export default async function FunnelDashboardPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams?: {
+  searchParams?: Promise<{
     venture?: string;
     stage?: string;
     view?: string;
@@ -53,8 +53,9 @@ export default async function FunnelDashboardPage({
     lane?: string;
     lead?: string;
     sample?: string;
-  };
+  }>;
 }) {
+  const searchParams = (await searchParamsPromise) ?? {};
   const ventureParsed = FunnelVentureSchema.safeParse(searchParams?.venture);
   const venture = ventureParsed.success ? ventureParsed.data : undefined;
   const stageParsed = FunnelStageSchema.safeParse(searchParams?.stage);
@@ -142,7 +143,7 @@ export default async function FunnelDashboardPage({
     // Filming: the studio route answers a badged empty workspace (app/api/trakyo/links), never a live call.
     trakyo: { configured: trakyoKeyed || filmingMode(), setupHref: trakyoSetup },
   };
-  if (treeFor(getAppearance(), '/funnel') === 'glados') return <FunnelDashboardG {...props} />;
+  if (treeFor(await getAppearance(), '/funnel') === 'glados') return <FunnelDashboardG {...props} />;
   return <FunnelDashboard {...props} />;
 }
 

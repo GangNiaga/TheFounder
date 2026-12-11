@@ -15,9 +15,10 @@ export const dynamic = 'force-dynamic';
  * Cancels a queued task. Delivered tasks are refused — their output is a
  * real asset in the media library and the row is the provenance for it.
  */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const tasks = readQueue();
-  const task = tasks.find((t) => t.id === params.id);
+  const task = tasks.find((t) => t.id === id);
   if (!task) {
     return NextResponse.json({ error: 'Task not found.' }, { status: 404 });
   }
@@ -25,7 +26,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   if (resolved.status === 'delivered') {
     return NextResponse.json({ error: 'Delivered tasks cannot be cancelled.' }, { status: 409 });
   }
-  const removed = deleteTask(params.id);
+  const removed = deleteTask(id);
   if (!removed) {
     return NextResponse.json({ error: 'Task not found.' }, { status: 404 });
   }
@@ -37,7 +38,8 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
  * verb. The only field this route touches; everything else about the row
  * (spec, output, credits) is untouched.
  */
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const body = await request.json().catch(() => null);
   const parsed = PatchQueueTaskSchema.safeParse(body);
   if (!parsed.success) {
@@ -47,7 +49,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   if (!validCampaignIds.has(parsed.data.campaignId)) {
     return NextResponse.json({ error: `Unknown campaign: ${parsed.data.campaignId}` }, { status: 400 });
   }
-  const updated = updateTaskCampaign(params.id, parsed.data.campaignId);
+  const updated = updateTaskCampaign(id, parsed.data.campaignId);
   if (!updated) {
     return NextResponse.json({ error: 'Task not found.' }, { status: 404 });
   }

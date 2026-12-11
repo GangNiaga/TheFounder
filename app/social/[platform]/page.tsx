@@ -22,20 +22,21 @@ const WINDOW_DAYS = 30;
  * from lib/social-volume's platformVolume, fed with this platform's own
  * snapshots and growth windows.
  */
-export default function SocialPlatformPage({ params }: { params: { platform: string } }) {
+export default async function SocialPlatformPage({ params }: { params: Promise<{ platform: string }> }) {
+  const { platform } = await params;
   const db = getDb();
   syncFromZernioConfig(db);
-  if (!SocialPlatformSchema.safeParse(params.platform).success) notFound();
-  const detail = platformDetail(db, params.platform as SocialPlatform);
+  if (!SocialPlatformSchema.safeParse(platform).success) notFound();
+  const detail = platformDetail(db, platform as SocialPlatform);
   // Not connected yet: say so, and point at Setup (GladOS's honest-or-absent rule).
   if (!detail) {
     return (
       <Slab>
-        <SlabTitle eyebrow="audience" title={PLATFORM_LABELS[params.platform as SocialPlatform]} />
+        <SlabTitle eyebrow="audience" title={PLATFORM_LABELS[platform as SocialPlatform]} />
         <SlabCard i={1} className="p-6">
           <div className="flex flex-wrap items-center gap-3 text-[13px] text-os-muted">
             <span className="rounded-full border border-[var(--hairline)] px-2.5 py-[3px] text-[11.5px]">Not configured</span>
-            {PLATFORM_LABELS[params.platform as SocialPlatform]} is not connected yet.
+            {PLATFORM_LABELS[platform as SocialPlatform]} is not connected yet.
             <SetupLink href={setupHrefFor('zernio')} />
           </div>
         </SlabCard>

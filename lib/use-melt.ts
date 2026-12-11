@@ -163,7 +163,7 @@ export function useMeltEnd(ref: RefObject<HTMLElement | null>, melting: boolean,
  *     <div className="gl-scrim" aria-hidden onClick={m.close} />
  *     <div ref={m.faceRef} onAnimationEnd={m.onAnimationEnd} className={cx('c-pop glass-face--strong gl-materialise relative', m.melting && 'is-melting')} />
  */
-export function useMeltClose<T extends HTMLElement = HTMLDivElement>(onClose: () => void, ref?: RefObject<T>) {
+export function useMeltClose<T extends HTMLElement = HTMLDivElement>(onClose: () => void, ref?: RefObject<T | null>) {
   const own = useRef<T>(null);
   const faceRef = ref ?? own;
   const [melting, setMelting] = useState(false);

@@ -4,8 +4,9 @@ import { deleteProject, readProject, setTaskState, updateProject } from '@/lib/w
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const project = readProject(params.id);
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const project = readProject(id);
   if (!project) return NextResponse.json({ ok: false, error: 'no such project' }, { status: 404 });
   return NextResponse.json({ ok: true, project });
 }
@@ -16,17 +17,19 @@ const PatchSchema = z.object({
   task: z.object({ id: z.string().min(1), state: z.enum(['open', 'done']) }).optional(),
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const parsed = PatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'invalid patch' }, { status: 400 });
   const { task, ...rest } = parsed.data;
-  let project = Object.keys(rest).length ? updateProject(params.id, rest) : readProject(params.id);
-  if (task) project = setTaskState(params.id, task.id, task.state);
+  let project = Object.keys(rest).length ? updateProject(id, rest) : readProject(id);
+  if (task) project = setTaskState(id, task.id, task.state);
   if (!project) return NextResponse.json({ ok: false, error: 'no such project' }, { status: 404 });
   return NextResponse.json({ ok: true, project });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
-  deleteProject(params.id);
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  deleteProject(id);
   return NextResponse.json({ ok: true });
 }

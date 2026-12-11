@@ -17,7 +17,7 @@ type RouteEntry = {
   route: string; // path under app/api, source of truth for coverage
   load: () => Promise<{ GET?: (req: Request, ctx?: any) => unknown }>;
   url: string; // includes any required query params
-  params?: Record<string, string>; // for dynamic [param] routes
+  params?: Promise<Record<string, string>>; // for dynamic [param] routes (Next 16: params is async)
   headers?: Record<string, string>; // extra headers (e.g. webhook secret)
 };
 
@@ -33,7 +33,7 @@ const ROUTES: RouteEntry[] = [
   { route: 'clients', load: () => import('@/app/api/clients/route'), url: 'http://localhost/api/clients' },
   { route: 'lead-magnets', load: () => import('@/app/api/lead-magnets/route'), url: 'http://localhost/api/lead-magnets' },
   { route: 'chats', load: () => import('@/app/api/chats/route'), url: 'http://localhost/api/chats' },
-  { route: 'chats/[agentId]', load: () => import('@/app/api/chats/[agentId]/route'), url: 'http://localhost/api/chats/conductor', params: { agentId: 'conductor' } },
+  { route: 'chats/[agentId]', load: () => import('@/app/api/chats/[agentId]/route'), url: 'http://localhost/api/chats/conductor', params: Promise.resolve({ agentId: 'conductor' }) },
   { route: 'comms/digest', load: () => import('@/app/api/comms/digest/route'), url: 'http://localhost/api/comms/digest' },
   { route: 'calls/archive', load: () => import('@/app/api/calls/archive/route'), url: 'http://localhost/api/calls/archive' },
   { route: 'cron/tick', load: () => import('@/app/api/cron/tick/route'), url: 'http://localhost/api/cron/tick' },
@@ -85,7 +85,7 @@ const ROUTES: RouteEntry[] = [
     route: 'content/pipelines/[id]',
     load: () => import('@/app/api/content/pipelines/[id]/route'),
     url: 'http://localhost/api/content/pipelines/pipeline-thumbnail-pack',
-    params: { id: 'pipeline-thumbnail-pack' },
+    params: Promise.resolve({ id: 'pipeline-thumbnail-pack' }),
   },
   { route: 'content/queue', load: () => import('@/app/api/content/queue/route'), url: 'http://localhost/api/content/queue' },
   { route: 'departments', load: () => import('@/app/api/departments/route'), url: 'http://localhost/api/departments' },
@@ -110,7 +110,7 @@ const ROUTES: RouteEntry[] = [
   { route: 'lab/ledger', load: () => import('@/app/api/lab/ledger/route'), url: 'http://localhost/api/lab/ledger' },
   { route: 'lab/predictions', load: () => import('@/app/api/lab/predictions/route'), url: 'http://localhost/api/lab/predictions' },
   { route: 'lab/tests', load: () => import('@/app/api/lab/tests/route'), url: 'http://localhost/api/lab/tests' },
-  { route: 'lab/tests/[id]', load: () => import('@/app/api/lab/tests/[id]/route'), url: 'http://localhost/api/lab/tests/fx-test-1?sample=1', params: { id: 'fx-test-1' } },
+  { route: 'lab/tests/[id]', load: () => import('@/app/api/lab/tests/[id]/route'), url: 'http://localhost/api/lab/tests/fx-test-1?sample=1', params: Promise.resolve({ id: 'fx-test-1' }) },
   { route: 'lab/planner', load: () => import('@/app/api/lab/planner/route'), url: 'http://localhost/api/lab/planner' },
   { route: 'lab/retention', load: () => import('@/app/api/lab/retention/route'), url: 'http://localhost/api/lab/retention?post=fx-p-0001&sample=1' },
   // Content Lab v2 lane G (07 7.16): each answers 200 on a blank install (empty rows, installed false, local-hash-v1)
@@ -122,7 +122,7 @@ const ROUTES: RouteEntry[] = [
   { route: 'metrics', load: () => import('@/app/api/metrics/route'), url: 'http://localhost/api/metrics' },
   { route: 'roadmap', load: () => import('@/app/api/roadmap/route'), url: 'http://localhost/api/roadmap' },
   { route: 'social', load: () => import('@/app/api/social/route'), url: 'http://localhost/api/social' },
-  { route: 'social/[platform]', load: () => import('@/app/api/social/[platform]/route'), url: 'http://localhost/api/social/instagram', params: { platform: 'instagram' } },
+  { route: 'social/[platform]', load: () => import('@/app/api/social/[platform]/route'), url: 'http://localhost/api/social/instagram', params: Promise.resolve({ platform: 'instagram' }) },
   { route: 'social/history', load: () => import('@/app/api/social/history/route'), url: 'http://localhost/api/social/history?limit=6' },
   { route: 'social/posts', load: () => import('@/app/api/social/posts/route'), url: 'http://localhost/api/social/posts' },
   { route: 'social/series', load: () => import('@/app/api/social/series/route'), url: 'http://localhost/api/social/series?metric=audience' },
@@ -224,7 +224,7 @@ describe('Content Lab v2 lane S smoke (AC-08-4, 09.7)', () => {
   }, 20_000);
   test('GET /api/lab/oauth/youtube/callback with no params answers 200 "No sign-in in progress."', async () => {
     const { GET } = await import('@/app/api/lab/oauth/[provider]/callback/route');
-    const res = await GET(new Request('http://localhost/api/lab/oauth/youtube/callback'), { params: { provider: 'youtube' } });
+    const res = await GET(new Request('http://localhost/api/lab/oauth/youtube/callback'), { params: Promise.resolve({ provider: 'youtube' }) });
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('No sign-in in progress.');
   });

@@ -16,8 +16,8 @@ export function generateStaticParams() {
   return FRAME_STATES.map((state) => ({ state }));
 }
 
-export default function LabFramePage({ params }: { params: { state: string } }) {
-  const state = params.state;
+export default async function LabFramePage({ params }: { params: Promise<{ state: string }> }) {
+  const { state } = await params;
   if (!isFrameState(state)) notFound();
   return (
     <Suspense fallback={null}>
