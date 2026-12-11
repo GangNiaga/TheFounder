@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readAllCss } from './css-corpus';
 
 /**
  * Small parser over app/globals.css for the theme tests (S06 T3 to T5).
@@ -7,7 +6,9 @@ import { join } from 'node:path';
  * in each selector, the way the cascade would apply them.
  */
 
-export const GLOBALS_CSS = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
+// The corpus (globals plus the app/styles slices), in cascade order: the bytes and their order are
+// what the tests assert, so a slice moving to app/styles/ must not change this string.
+export const GLOBALS_CSS = readAllCss();
 export const CSS_NO_COMMENTS = GLOBALS_CSS.replace(/\/\*[\s\S]*?\*\//g, '');
 
 export type Rule = { selectors: string[]; body: string };

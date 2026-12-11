@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, posix } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 
 // SPEC S06 FR-c (T6, T7) and §5 C1/C2: page grounds are painted by html/body
 // or a fixed full-viewport .page-ground layer, never by a box sized to the
@@ -8,7 +9,7 @@ import { describe, expect, test } from 'vitest';
 // (glados-ui SPEC S00 FR-9 to FR-11, C10).
 
 const root = process.cwd();
-const read = (p: string) => readFileSync(join(root, p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(root, p), 'utf8'));
 const css = read('app/globals.css');
 const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
 /** The dark paper base rule (glados-ui S00 FR-9): keyed on html[data-mode]. */

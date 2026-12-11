@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 
 const root = process.cwd();
-const read = (p: string) => readFileSync(join(root, p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(root, p), 'utf8'));
 
 describe('red theme — globals.css contract', () => {
   const css = read('app/globals.css');

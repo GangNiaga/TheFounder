@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -11,7 +12,7 @@ import path from 'node:path';
  */
 
 const root = path.resolve(__dirname, '..');
-const read = (p: string) => readFileSync(path.join(root, p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(path.join(root, p), 'utf8'));
 
 function walk(dir: string): string[] {
   const abs = path.join(root, dir);

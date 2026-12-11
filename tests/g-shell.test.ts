@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { undoTarget, type ToastItem } from '@/components/ui/Toast';
 
 /**
@@ -9,7 +10,7 @@ import { undoTarget, type ToastItem } from '@/components/ui/Toast';
  * with the Classic-control guard in scripts/g-audit.mjs once routes are in G_READY.
  */
 
-const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(process.cwd(), p), 'utf8'));
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 
 const SHELL: Record<string, string[]> = {

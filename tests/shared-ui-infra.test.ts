@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import {
   dispatchEscape,
   escapeDepth,
@@ -195,7 +196,7 @@ describe('X2 toasts', () => {
   });
 
   it('styles use tokens only, with a reduced-motion rule (ACG5.2)', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'globals.css'), 'utf8');
+    const css = readAllCss();
     const start = css.indexOf('/* ── Shared toasts (SPEC X2');
     expect(start).toBeGreaterThan(-1);
     const block = css.slice(start, css.indexOf('@keyframes ui-toast-in', start));

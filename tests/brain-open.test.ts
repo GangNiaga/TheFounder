@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 
-const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(process.cwd(), p), 'utf8'));
 
 /**
  * The G-Brain doctor/search pop-out must open with real motion — a scrim

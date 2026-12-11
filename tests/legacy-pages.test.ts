@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -30,7 +31,7 @@ import { ChatsLegacy } from '@/components/chats/ChatsLegacy';
  * or data-g, and shows Not configured + Set up or the SAMPLE chip honestly.
  */
 
-const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), 'utf8');
+const read = (rel: string) => (rel.endsWith('globals.css') ? readAllCss() : readFileSync(path.join(process.cwd(), rel), 'utf8'));
 const render = (el: ReactElement) => renderWithRouter(el);
 const NOW = new Date('2026-10-12T15:00:00Z');
 

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { G_READY, G_TREE_FILES, usesGTree } from '@/lib/appearance';
 import { dailyRunCounts, runAge } from '@/lib/agent-runs-view';
 import { domainOf } from '@/components/skills/SkillsG';
@@ -10,7 +11,7 @@ import { domainOf } from '@/components/skills/SkillsG';
  * Source scans for AC04.1 / AC04.2 on the GladOS-tree files, the lane's G_READY
  * registration, and the pure helpers the trees lean on.
  */
-const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(process.cwd(), p), 'utf8'));
 /** Source without comments, so the scans judge code and copy, not the notes that explain a cut. */
 const code = (p: string) => read(p).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 

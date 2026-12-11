@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { describe, expect, it } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { NarrativeCard } from '@/components/lab/v2/shared';
 import { ChartVisual, NetworkVisual } from '@/components/lab/v2/shared/HeroGraphs';
 import { HERO_GRAPH_COPY, breakoutChart, creatorNetwork, emptyHeroGraphs, heroGraphs, layout3d } from '@/lib/lab/view/hero-graphs';
@@ -201,7 +202,7 @@ describe('tokens only', () => {
     expect(engine).toContain('color:var(${inkVar});background-color:var(${paperVar})');
   });
   it('the hero-graph CSS block uses tokens only', () => {
-    const css = readFileSync('app/globals.css', 'utf8');
+    const css = readAllCss();
     const start = css.indexOf("/* Today's hero graphs");
     const block = css.slice(start, css.indexOf('/* Tile and TileRow', start)).replace(/\/\*[\s\S]*?\*\//g, '');
     expect(start).toBeGreaterThan(0);

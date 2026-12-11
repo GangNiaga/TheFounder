@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createElement, type ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { renderWithRouter } from './helpers/render-client';
 import { buildClientsView, launchBlockedReason, slackHrefFor, writeBlockedReason, ageLabel } from '@/lib/clients-view';
 import type { ClientsPayload } from '@/lib/clients-data';
@@ -19,7 +20,7 @@ import { LeadMagnetsClassic } from '@/components/lead-magnets/LeadMagnetsClassic
 import { G_READY, G_TREE_FILES } from '@/lib/g-ready';
 import { validateForm, EMPTY_FORM } from '@/components/lead-magnets/use-lead-magnets';
 
-const read = (p: string) => readFileSync(path.join(process.cwd(), p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(path.join(process.cwd(), p), 'utf8'));
 const NOW = new Date('2026-10-12T15:00:00Z');
 const SETUP = { attio: '/integrations#attio', superset: '/integrations#superset' };
 

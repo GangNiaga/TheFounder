@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import fs from 'node:fs';
 import path from 'node:path';
 import { THEMES } from '@/lib/theme';
@@ -11,7 +12,7 @@ import { THEMES } from '@/lib/theme';
  */
 
 const root = path.resolve(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : fs.readFileSync(path.join(root, p), 'utf8'));
 const css = read('app/globals.css');
 
 type Rule = { selectors: string[]; body: string };

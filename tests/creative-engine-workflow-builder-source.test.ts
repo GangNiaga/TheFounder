@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -10,7 +11,7 @@ import path from 'node:path';
  */
 
 const root = path.resolve(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : fs.readFileSync(path.join(root, p), 'utf8'));
 const builderFiles = ['components/creative-engine/WorkflowCanvas.tsx', 'components/creative-engine/SpendGate.tsx', ...fs.readdirSync(path.join(root, 'components/creative-engine/workflow')).map((f) => `components/creative-engine/workflow/${f}`)];
 
 describe('workflow builder source', () => {

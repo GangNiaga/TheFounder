@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { DEFAULT_THEME, THEMES, THEME_META, THEME_STORAGE_KEY, isTheme, nextTheme, resolveInitialTheme } from '@/lib/theme';
 import { APPEARANCE_INIT_SCRIPT } from '@/lib/appearance';
 
@@ -67,19 +68,19 @@ describe('theme registry — Console default; Red, White, Frost and Grey Frost t
   });
 
   test('globals.css groups the bare :root with console, so no-JS loads render Console', () => {
-    const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
+    const css = readAllCss();
     expect(css).toMatch(/:root,\s*\n:root\[data-theme='console'\]/);
   });
 
   test('no retired theme token blocks survive in globals.css', () => {
-    const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
+    const css = readAllCss();
     for (const dead of ['mono', 'mono-light', 'glados', 'glados-glass', 'midnight', 'ember']) {
       expect(css, dead).not.toContain(`data-theme='${dead}'`);
     }
   });
 
   test('console carries the four-step data ramp', () => {
-    const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
+    const css = readAllCss();
     for (const v of ['--ramp-1', '--ramp-2', '--ramp-3', '--ramp-4']) expect(css).toContain(v);
   });
 });

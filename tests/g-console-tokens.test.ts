@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { readFileSync, readdirSync } from 'node:fs';
 
 /**
@@ -7,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
  * alias of a --g-* token, scoped to .ae-octane; the console and builder
  * components carry no raw colour.
  */
-const css = readFileSync('app/globals.css', 'utf8');
+const css = readAllCss();
 const start = css.indexOf("/* ── G console re-token");
 const end = css.indexOf('/* ── end G console re-token ── */');
 const block = css.slice(start, end);

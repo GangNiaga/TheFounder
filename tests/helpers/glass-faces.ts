@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { readAllCss } from './css-corpus';
 import { splitSelectors } from './theme-css';
 import { classTokens, FACE_COMPONENTS, faceOf, localStyleSources } from './glass-lint';
 
@@ -335,7 +336,7 @@ export type CssFinding = { key: string; file: string; line: number; face: string
 
 /** Every stylesheet the app ships: app/globals.css first, then component sheets and <style> blocks (bundled after it). */
 export function sheets(root: string): { file: string; css: string }[] {
-  const globals = fs.readFileSync(path.join(root, 'app/globals.css'), 'utf8');
+  const globals = readAllCss(root);
   return [{ file: 'app/globals.css', css: globals }, ...localStyleSources(root, ['app', 'components', 'founderos', 'lib'])];
 }
 

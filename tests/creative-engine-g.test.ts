@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createElement as h } from 'react';
@@ -18,7 +19,7 @@ import { loadClassicControls } from '../scripts/g-audit/_lib.mjs';
  */
 
 const root = path.resolve(__dirname, '..');
-const read = (p: string) => readFileSync(path.join(root, p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(path.join(root, p), 'utf8'));
 const CFG = loadClassicControls(root);
 
 const realError = console.error;

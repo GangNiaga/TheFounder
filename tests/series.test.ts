@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { AGGREGATE_SERIES, SERIES_INDEX, channelColor, seriesColor, seriesIndexFor } from '@/lib/series';
 import { openDb } from '@/lib/db';
 import { audienceSeries, postingSeries, PLATFORM_SERIES } from '@/lib/social';
 
-const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(process.cwd(), p), 'utf8'));
 
 describe('one series colour per channel (SPEC C19)', () => {
   test('the channel map is fixed: instagram 1, tiktok 2, youtube 3, linkedin 4, email 5, twitter 6', () => {

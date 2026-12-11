@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -118,7 +119,7 @@ export const G_TREE_FILES: Record<string, string[]> = {
 
 describe('classic-controls.json', () => {
   const css = ['app/globals.css', 'components/funnel/funnel.css', 'components/workflow-canvas/canvas.css']
-    .map((f) => fs.readFileSync(path.join(root, f), 'utf8'))
+    .map((f) => (f === 'app/globals.css' ? readAllCss() : fs.readFileSync(path.join(root, f), 'utf8')))
     .join('\n');
 
   it('lists only classes that exist in the Classic stylesheets', () => {

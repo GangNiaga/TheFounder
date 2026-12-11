@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { createElement as h, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -168,7 +169,7 @@ describe('AC00.13 and house rules: source scan of the lane 1e files', () => {
     });
   }
   test('the lane 1e CSS block reads tokens only', () => {
-    const css = readFileSync(path.join(process.cwd(), 'app/globals.css'), 'utf8');
+    const css = readAllCss();
     const start = css.indexOf('/* ── G kit data viz (lane 1e');
     const end = css.indexOf('/* ── end G kit data viz (lane 1e) ── */');
     expect(start).toBeGreaterThan(-1);

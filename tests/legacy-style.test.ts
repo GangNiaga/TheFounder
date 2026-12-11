@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createElement } from 'react';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import {
   APPEARANCE_COOKIE,
@@ -36,7 +37,7 @@ import { readLReady } from '../scripts/l-audit/_lib.mjs';
  */
 
 const root = path.resolve(__dirname, '..');
-const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
+const read = (f: string) => (f.endsWith('globals.css') ? readAllCss() : fs.readFileSync(path.join(root, f), 'utf8'));
 const CSS = read('app/globals.css');
 const L0 = CSS.slice(CSS.indexOf('L0 BENNETT LEGACY'), CSS.indexOf('end L0 BENNETT LEGACY'));
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '');

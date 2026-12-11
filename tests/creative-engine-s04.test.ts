@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { brandInitials } from '@/lib/creative-engine/format';
 import { capError, parseCap, SESSION_CAP_MAX } from '@/lib/creative-engine/connect';
 import { dedupeSignals } from '@/lib/foreplay/signals';
@@ -14,7 +15,7 @@ import { sampleSignals } from '@/lib/creative-engine/demo';
  * rules a unit test cannot reach (AC04.7, AC04.8).
  */
 const root = path.join(__dirname, '..');
-const read = (p: string) => readFileSync(path.join(root, p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(path.join(root, p), 'utf8'));
 const engineDir = path.join(root, 'components/creative-engine');
 const engineFiles = readdirSync(engineDir).filter((f) => f.endsWith('.tsx'));
 

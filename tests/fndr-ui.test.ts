@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { renderWithRouter } from './helpers/render-client';
 import { BrandLockup } from '@/components/BrandLockup';
 import { LegacySideHead } from '@/components/legacy/Shell';
 import { SidebarBrand } from '@/components/SidebarBrand';
 import { brandFor } from '@/lib/brand';
 
-const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
+const read = (path: string) => (path.endsWith('globals.css') ? readAllCss() : readFileSync(join(process.cwd(), path), 'utf8'));
 
 vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-test' }) }));
 

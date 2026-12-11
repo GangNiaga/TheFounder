@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import {
   DEFAULT_SIDEBAR_PREFS,
   SIDEBAR_INIT_SCRIPT,
@@ -20,7 +21,7 @@ import {
   WORKSPACE_ROUTES,
 } from '@/lib/sidebar';
 
-const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(process.cwd(), p), 'utf8'));
 
 /** A stub <html> that records what the script or helper writes. */
 function stubRoot() {

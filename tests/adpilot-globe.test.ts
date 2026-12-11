@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -16,7 +17,7 @@ import { cityBreakdown, globeLabel, intersects, placeLabels, type LabelCandidate
 /** AdPilot globe (SPEC S11 §10): projection, chip placer, City card maths, and the source rules. */
 
 const root = path.resolve(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : fs.readFileSync(path.join(root, p), 'utf8'));
 const close = (a: number, b: number, eps = 1e-9) => expect(Math.abs(a - b)).toBeLessThan(eps);
 
 describe('projection', () => {

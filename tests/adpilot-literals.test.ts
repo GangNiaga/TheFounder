@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -40,7 +41,7 @@ describe('AdPilot component literals (AC01.3)', () => {
   });
 
   it('every .ap-* class the components use is defined in globals.css', () => {
-    const css = fs.readFileSync(path.join(root, 'app/globals.css'), 'utf8');
+    const css = readAllCss();
     const defined = new Set([...css.matchAll(/\.(ap-[a-z0-9-]+)/g)].map((m) => m[1]));
     for (const f of FILES) {
       const src = fs.readFileSync(path.join(root, f), 'utf8');

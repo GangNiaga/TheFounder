@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { ReactElement } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { renderWithRouter } from './helpers/render-client';
 import { classifyClaude, classifyCodex, resetUsageCache, scanLocalUsage, summarizeLanes } from '@/lib/usage';
 import { buildUsagePayload, type UsageOn, type UsagePayload } from '@/lib/usage-payload';
@@ -240,7 +241,7 @@ describe('/usage trees', () => {
       expect(src, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect(src, f).not.toMatch(/\p{Extended_Pictographic}/u);
     }
-    const css = readFileSync(path.join(process.cwd(), 'app/globals.css'), 'utf8');
+    const css = readAllCss();
     const block = css.slice(css.indexOf('/* ── FounderOS merge · /usage'), css.indexOf('/* ── end /usage ── */'));
     expect(block.length).toBeGreaterThan(100);
     expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);

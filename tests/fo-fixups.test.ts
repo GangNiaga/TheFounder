@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import fs, { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -21,7 +22,7 @@ vi.mock('next/headers', async (importOriginal) => ({
   headers: () => new Headers({ host: 'localhost:4561' }),
 }));
 
-const read = (p: string) => readFileSync(path.join(process.cwd(), p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(path.join(process.cwd(), p), 'utf8'));
 
 beforeAll(() => {
   const root = mkdtempSync(path.join(tmpdir(), 'glados-fo-fixups-'));

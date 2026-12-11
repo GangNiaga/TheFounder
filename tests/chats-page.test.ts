@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -35,7 +36,7 @@ afterEach(() => {
   invalidateModeCache();
 });
 
-const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), 'utf8');
+const read = (rel: string) => (rel.endsWith('globals.css') ? readAllCss() : readFileSync(path.join(process.cwd(), rel), 'utf8'));
 const URL_BLANK = 'http://localhost/chats';
 const ago = (mins: number) => new Date(Date.now() - mins * 60_000).toISOString();
 

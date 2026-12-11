@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { NAV_ITEMS, WizardIcon } from '@/lib/nav';
 import { launcherCopy, launcherState, unreadBadge } from '@/lib/conductor-launcher';
 import { THEMES } from '@/lib/theme';
 
-const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(process.cwd(), p), 'utf8'));
 
 describe('S08 one Wizard glyph', () => {
   test('lib/nav.ts exports WizardIcon and the /wizard item uses it', () => {

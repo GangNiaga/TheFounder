@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement } from 'react';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { renderWithRouter } from './helpers/render-client';
 import { G_READY, G_TREE_FILES } from '@/lib/g-ready';
 import { NAV_ITEMS } from '@/lib/nav';
@@ -13,7 +14,7 @@ import { TradingClassic } from '@/components/trading/TradingClassic';
 import type { ConnectorStatus } from '@/lib/connectors/types';
 import type { TradingAccountSnapshot } from '@/lib/schemas';
 
-const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(process.cwd(), p), 'utf8'));
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const NOW = new Date('2026-10-12T15:00:00Z');
 const status = (id: string, state: ConnectorStatus['state'], detail = ''): ConnectorStatus => ({ id, name: id, kind: 'payments', state, detail });

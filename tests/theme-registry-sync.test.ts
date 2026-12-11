@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { THEMES, THEME_META, THEME_STORAGE_KEY, type Theme } from '@/lib/theme';
 import { APPEARANCE_INIT_SCRIPT, DEFAULT_APPEARANCE, defaultAppearanceFor, resolveAppearance } from '@/lib/appearance';
 import { paletteFor } from '@/lib/use-palette';
@@ -12,7 +13,7 @@ import { LIFE_AREA_MAPS } from '@/components/KnowledgeGraph';
  * Console values (mint charts, teal life areas): the "green leak".
  */
 
-const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readAllCss().replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** Top-level rules as { selectors, body }; nested at-rule bodies are skipped. */
 function topLevelRules(src: string): { selectors: string[]; body: string }[] {

@@ -348,16 +348,18 @@ export function tsxFiles(root: string, dirs: string[]): string[] {
 }
 
 /**
- * Component-local styles: every .css file under `dirs` (app/globals.css aside, it has its own scans) and
+ * Component-local styles: every .css file under `dirs` (app/globals.css and the app/styles slices
+ * aside, they are the corpus and have their own scans) and
  * every <style> block in a .tsx (`<style>{`…`}</style>`, `<style jsx>`, `dangerouslySetInnerHTML={{ __html: `…` }}`).
  */
 export function localStyleSources(root: string, dirs: string[]): { file: string; css: string }[] {
   const out: { file: string; css: string }[] = [];
+  const corpusDir = path.posix.join('app', 'styles') + '/';
   const visit = (d: string) => {
     for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) {
       const rel = path.posix.join(d, e.name);
       if (e.isDirectory()) visit(rel);
-      else if (e.name.endsWith('.css') && rel !== path.posix.join('app', 'globals.css')) out.push({ file: rel, css: fs.readFileSync(path.join(root, rel), 'utf8') });
+      else if (e.name.endsWith('.css') && rel !== path.posix.join('app', 'globals.css') && !rel.startsWith(corpusDir)) out.push({ file: rel, css: fs.readFileSync(path.join(root, rel), 'utf8') });
       else if (e.name.endsWith('.tsx')) {
         const src = fs.readFileSync(path.join(root, rel), 'utf8');
         for (const m of src.matchAll(/<style\b[^>]*?(?:>\s*\{\s*`|__html:\s*`)([\s\S]*?)`/g)) out.push({ file: `${rel} <style>`, css: m[1] });

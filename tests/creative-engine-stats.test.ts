@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { readAllCss } from './helpers/css-corpus';
 import { sampleRuns } from '@/lib/creative-engine/demo';
 import { placeRuns, rangeFor } from '@/lib/creative-engine/timeline';
 
@@ -10,7 +11,7 @@ import { placeRuns, rangeFor } from '@/lib/creative-engine/timeline';
  * sample's run history (AC07.4).
  */
 const root = join(__dirname, '..');
-const read = (p: string) => readFileSync(join(root, p), 'utf8');
+const read = (p: string) => (p.endsWith('globals.css') ? readAllCss() : readFileSync(join(root, p), 'utf8'));
 const dashboard = read('components/creative-engine/Dashboard.tsx');
 const timelineUi = read('components/creative-engine/EngineTimeline.tsx');
 const css = read('app/globals.css');
