@@ -26,7 +26,7 @@ export const TICK_INTERVAL_S = 900;
 
 /** Where the Automation folder may live, in the order lib/agents/real.ts looks. */
 export function automationDirs(env: Record<string, string | undefined> = process.env, home = os.homedir()): string[] {
-  return [env.GLADOS_AUTOMATION_DIR, path.join(home, 'Sync/brain/Automation'), path.join(home, 'Desktop/brain/Automation')].filter((p): p is string => Boolean(p));
+  return [env.GLADOS_AUTOMATION_DIR, path.posix.join(home, 'Sync/brain/Automation'), path.posix.join(home, 'Desktop/brain/Automation')].filter((p): p is string => Boolean(p));
 }
 
 /**
@@ -35,13 +35,13 @@ export function automationDirs(env: Record<string, string | undefined> = process
  * also honours PAUSED-radar.
  */
 export function pausedBy(dirs: readonly string[], exists: (p: string) => boolean, scope: 'lab' | 'radar' = 'lab'): string | null {
-  for (const d of dirs) for (const f of SCOPE_FILES[scope]) if (exists(path.join(d, f))) return path.join(d, f);
+  for (const d of dirs) for (const f of SCOPE_FILES[scope]) if (exists(path.posix.join(d, f))) return path.posix.join(d, f);
   return null;
 }
 
 /** The PAUSED-radar file when set, else null. */
 export function radarPausedBy(dirs: readonly string[], exists: (p: string) => boolean): string | null {
-  for (const d of dirs) if (exists(path.join(d, RADAR_PAUSE_FILE))) return path.join(d, RADAR_PAUSE_FILE);
+  for (const d of dirs) if (exists(path.posix.join(d, RADAR_PAUSE_FILE))) return path.posix.join(d, RADAR_PAUSE_FILE);
   return null;
 }
 

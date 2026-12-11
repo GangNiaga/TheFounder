@@ -329,6 +329,11 @@ export function faceKeyframes(faceElements: readonly string[][], css: string = C
   return out;
 }
 
+/** A path relative to `root`, with forward slashes: the glass allowlists and keys are POSIX everywhere. */
+export function relPath(root: string, abs: string): string {
+  return path.relative(root, abs).split(path.sep).join('/');
+}
+
 export function tsxFiles(root: string, dirs: string[]): string[] {
   const out: string[] = [];
   const visit = (d: string) => {
@@ -350,9 +355,9 @@ export function localStyleSources(root: string, dirs: string[]): { file: string;
   const out: { file: string; css: string }[] = [];
   const visit = (d: string) => {
     for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) {
-      const rel = path.join(d, e.name);
+      const rel = path.posix.join(d, e.name);
       if (e.isDirectory()) visit(rel);
-      else if (e.name.endsWith('.css') && rel !== path.join('app', 'globals.css')) out.push({ file: rel, css: fs.readFileSync(path.join(root, rel), 'utf8') });
+      else if (e.name.endsWith('.css') && rel !== path.posix.join('app', 'globals.css')) out.push({ file: rel, css: fs.readFileSync(path.join(root, rel), 'utf8') });
       else if (e.name.endsWith('.tsx')) {
         const src = fs.readFileSync(path.join(root, rel), 'utf8');
         for (const m of src.matchAll(/<style\b[^>]*?(?:>\s*\{\s*`|__html:\s*`)([\s\S]*?)`/g)) out.push({ file: `${rel} <style>`, css: m[1] });

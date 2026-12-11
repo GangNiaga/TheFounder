@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { GButton, GCard, GField, GInput } from '@/components/g';
 import { useLogin } from '@/components/LoginForm';
+import { BrandLockup } from '@/components/BrandLockup';
 
 /**
  * /login under the GladOS style (SPEC S05 F05.101): a centred 380px card on
@@ -16,8 +17,15 @@ function Frame({ brandName, mark, children }: { brandName: string; mark: string;
       <div className="page-ground g-ground" aria-hidden />
       <GCard p={24} as="section" className="kg-login-card" aria-label={`${brandName} sign in`}>
         <div className="kg-login-brand">
-          <img src={mark} alt="" width={28} height={21} className="kg-login-mark" />
-          <span>{brandName}</span>
+          <BrandLockup
+            className="kg-login-lockup"
+            fallback={
+              <>
+                <img src={mark} alt="" width={28} height={21} className="kg-login-mark" />
+                <span>{brandName}</span>
+              </>
+            }
+          />
         </div>
         {children}
       </GCard>

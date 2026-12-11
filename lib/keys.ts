@@ -88,5 +88,7 @@ export function upsertEnvLocal(filePath: string, key: string, value: string): vo
   }
 
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, `${next.join('\n')}\n`, 'utf8');
+  // tighten any pre-existing file before overwriting, then write owner-only
+  try { fs.chmodSync(filePath, 0o600); } catch { /* file did not exist yet */ }
+  fs.writeFileSync(filePath, `${next.join('\n')}\n`, { mode: 0o600 });
 }

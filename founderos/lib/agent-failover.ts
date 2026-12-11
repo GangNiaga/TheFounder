@@ -287,10 +287,16 @@ export function planFailover(input: { agents: FailoverAgent[]; runs: FailoverRun
  * same parked seat would earn a note per tick. The trailer tells the Conductor
  * (which reads the same thread) that this is automation, not the operator talking.
  */
-export const FAILOVER_NOTE_PREFIX = '[Founder OS failover]';
+export const FAILOVER_NOTE_PREFIX = '[FNDR failover]';
+export const LEGACY_FAILOVER_NOTE_PREFIX = '[Founder OS failover]';
+const FAILOVER_NOTE_PREFIXES = [FAILOVER_NOTE_PREFIX, LEGACY_FAILOVER_NOTE_PREFIX] as const;
+
+function markerWithPrefix(prefix: string, alert: FailoverAlert): string {
+  return `${prefix} ${alert.agentName} ${alert.kind} ${alert.runFinishedAt}`;
+}
 
 export function failoverAlertMarker(alert: FailoverAlert): string {
-  return `${FAILOVER_NOTE_PREFIX} ${alert.agentName} ${alert.kind} ${alert.runFinishedAt}`;
+  return markerWithPrefix(FAILOVER_NOTE_PREFIX, alert);
 }
 
 export function renderFailoverAlert(alert: FailoverAlert): string {
@@ -298,6 +304,8 @@ export function renderFailoverAlert(alert: FailoverAlert): string {
 }
 
 export function isAlertPosted(alert: FailoverAlert, thread: { body: string }[]): boolean {
-  const marker = failoverAlertMarker(alert);
-  return thread.some((c) => c.body.includes(marker));
+  return FAILOVER_NOTE_PREFIXES.some((prefix) => {
+    const marker = markerWithPrefix(prefix, alert);
+    return thread.some((comment) => comment.body.includes(marker));
+  });
 }

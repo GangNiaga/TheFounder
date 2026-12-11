@@ -103,7 +103,11 @@ export function AppearancePicker({ initial, rollout }: AppearancePickerProps) {
   const styleOptions: { value: UiStyle; label: string; title: string }[] = [
     { value: 'glados', label: STYLE_LABELS.glados, title: `The ${BRAND.name} widgets, with your colour and mode` },
     { value: 'classic', label: STYLE_LABELS.classic, title: 'The original widgets and the five Classic themes' },
-    { value: 'legacy', label: STYLE_LABELS.legacy, title: "Bennett's design: JetBrains Mono, one slab per page, colour for status only" },
+    {
+      value: 'legacy',
+      label: STYLE_LABELS.legacy,
+      title: BRAND.id === 'glados' ? "Bennett's design: JetBrains Mono, one slab per page, colour for status only" : 'FNDR Monolith: JetBrains Mono, one slab per page, colour for status only',
+    },
   ];
 
   if (stored.ui === 'legacy') {

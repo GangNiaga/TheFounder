@@ -4,36 +4,34 @@ import path from 'node:path';
 export default defineConfig({
   resolve: {
     alias: {
-      // next/font/local only exists inside the Next compiler; pages that load
-      // a scoped font (e.g. /design/console) get the stub's identical shape.
       'next/font/local': path.resolve(__dirname, 'tests', 'stubs', 'next-font-local.ts'),
+      // simple-icons is a very large ESM package rolldown/oxc in vitest can't parse.
+      // Stubbed so brand-logos.tsx (used by integrations page) imports cleanly.
+      'simple-icons': path.resolve(__dirname, 'tests', 'stubs', 'simple-icons.ts'),
       '@': path.resolve(__dirname, '.'),
     },
   },
-  // Pages/components use the automatic JSX runtime (no `import React`), same as
-  // Next builds them — without this, importing a *.tsx page throws
-  // "React is not defined" under the classic runtime.
-  esbuild: {
-    jsx: 'automatic',
+  // Vitest 5 uses Oxc; set its JSX runtime explicitly so tsconfig's Next.js
+  // `jsx: preserve` setting does not leak into server-side component tests.
+  oxc: {
+    jsx: {
+      runtime: 'automatic',
+      development: false,
+    },
   },
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
-    // Hermetic creds: .env.local is a live credential store read fresh at call
-    // time (lib/creds.ts), so tests must never see the operator's real file. Tests
-    // that exercise the store point this at their own tmp path.
+    // The lab fixture world (2785 posts, 14k metric reads, measures recomputed over the whole
+    // corpus) takes several seconds to build, and several tests build one each. The default 5s
+    // timeout cuts them off mid-build on any machine; the work is CPU-bound and deterministic, so
+    // the budget is raised rather than the work skipped.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     env: {
       GLADOS_ENV_LOCAL: path.resolve(__dirname, 'tests', '.env.local.does-not-exist'),
-      // Hermetic data dir: the operator's Filming switch (.glados-mode) must never point
-      // a test run at demo-data/. Tests that exercise the switch set their own file.
       GLADOS_MODE_FILE: path.resolve(__dirname, 'tests', '.glados-mode.does-not-exist'),
-      // A fresh clone defaults to the demo company (lib/paths.ts); tests see the
-      // blank install unless they opt in.
       GLADOS_DEFAULT_MODE: 'real',
-      // The Creative Engine on-disk rename (lib/creative-engine/migrate.ts) must
-      // never move the operator's data/ad-engine or public/content-media/ad-engine
-      // during a test run: old dirs are read in place. Migration tests opt in
-      // with their own temp dirs.
       CREATIVE_ENGINE_MIGRATE: '0',
     },
   },

@@ -6,6 +6,7 @@ import {
   clearFailures,
   clientKey,
   isConfigured,
+  newSessionCookieValue,
   passwordShapeError,
   recordFailure,
   removePassword,
@@ -36,9 +37,13 @@ const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('remove'), current: z.string() }),
 ]);
 
-function withSession(secret: string) {
+function withSession(req: Request) {
   const res = NextResponse.json({ ok: true, configured: true });
-  res.cookies.set(SESSION_COOKIE, secret, sessionCookieOptions());
+  res.cookies.set(
+    SESSION_COOKIE,
+    newSessionCookieValue(),
+    sessionCookieOptions((req.headers.get('x-forwarded-proto') ?? 'http') === 'https'),
+  );
   return res;
 }
 
@@ -59,7 +64,8 @@ export async function POST(req: Request) {
     if (configured) return NextResponse.json({ error: 'a password is already set' }, { status: 409 });
     const shape = passwordShapeError(body.password);
     if (shape) return NextResponse.json({ error: shape }, { status: 400 });
-    return withSession(setPassword(body.password));
+    setPassword(body.password);
+    return withSession(req);
   }
 
   if (!configured) return NextResponse.json({ error: 'no password is set' }, { status: 409 });
@@ -76,10 +82,12 @@ export async function POST(req: Request) {
     case 'change': {
       const shape = passwordShapeError(body.password);
       if (shape) return NextResponse.json({ error: shape }, { status: 400 });
-      return withSession(setPassword(body.password));
+      setPassword(body.password);
+      return withSession(req);
     }
     case 'rotate':
-      return withSession(rotateSession());
+      rotateSession();
+      return withSession(req);
     case 'remove': {
       removePassword();
       const res = NextResponse.json({ ok: true, configured: false });

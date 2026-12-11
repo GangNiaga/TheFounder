@@ -13,7 +13,7 @@ import ts from 'typescript';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { CSS_NO_COMMENTS, GLOBALS_CSS, splitSelectors, topLevelRules, type Rule } from './helpers/theme-css';
-import { classTokens, faceElementClasses, faceKeyframes, faceOf, inlineAnimations, killerUtility, localStyleSources, tsxFiles } from './helpers/glass-lint';
+import { classTokens, faceElementClasses, faceKeyframes, faceOf, inlineAnimations, killerUtility, localStyleSources, relPath, tsxFiles } from './helpers/glass-lint';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -108,7 +108,7 @@ const TOP = topLevelRules();
 const KF = keyframeBlocks();
 
 /** Every TSX source the sweeps read. */
-const TSX = tsxFiles(process.cwd(), ['app', 'components', 'founderos']).map((abs) => ({ file: abs.slice(process.cwd().length + 1), src: readFileSync(abs, 'utf8') }));
+const TSX = tsxFiles(process.cwd(), ['app', 'components', 'founderos']).map((abs) => ({ file: relPath(process.cwd(), abs), src: readFileSync(abs, 'utf8') }));
 /** The class tokens of every face element in TSX (what a CSS rule can match on a face). */
 const FACE_ELEMENTS = TSX.flatMap(({ file, src }) => faceElementClasses(file, src));
 /** Faces that play a keyframe from a literal style object: [file:line, keyframe, face]. */
@@ -675,7 +675,7 @@ describe('component-local keyframes: no face fades in (CSS files and <style> blo
     const unclassified: string[] = [];
     for (const abs of tsxFiles(ROOT, ['app', 'components', 'founderos'])) {
       for (const n of inlineAnimations(readFileSync(abs, 'utf8'))) {
-        if (fadingLocal.has(n) && !(n in LOCAL_NOT_FACE)) unclassified.push(`${abs.slice(ROOT.length + 1)}: ${n}`);
+        if (fadingLocal.has(n) && !(n in LOCAL_NOT_FACE)) unclassified.push(`${relPath(ROOT, abs)}: ${n}`);
       }
     }
     expect(unclassified).toEqual([]);

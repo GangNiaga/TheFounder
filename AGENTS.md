@@ -1,7 +1,14 @@
-# FounderOS (on GladOS): agent rules
+# FNDR: agent rules
 
 Full project notes live in **CLAUDE.md** (same directory) — read it first.
 This file exists so non-Claude agents (Codex, etc.) get the same house rules.
+
+## Brand compatibility
+- Visible product identity: **FNDR**, meaning Founder.
+- Canonical internal brand ID: `thefounder`. Keep existing storage, cookies,
+  environment variables, CSS token families, directories and integration IDs.
+- Asset, accessibility, Paperclip and failover aliases are documented in
+  `docs/brand/FNDR.md`; central runtime selection lives in `lib/brand.ts`.
 
 ## Non-negotiables
 - **Never commit or copy secrets.** Credentials live in `.env.local`

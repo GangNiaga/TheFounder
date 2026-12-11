@@ -49,8 +49,8 @@ const STYLES = {
   'g-ember-dark': { ui: 'glados', accent: 'ember', mode: 'dark', label: 'GladOS ember dark' },
   'g-ice-light': { ui: 'glados', accent: 'ice', mode: 'light', label: 'GladOS ice light' },
   'c-console': { ui: 'classic', accent: 'ice', mode: 'dark', theme: 'console', label: 'Classic Console' },
-  'l-monolith': { ui: 'legacy', accent: 'mono', mode: 'dark', label: 'Bennett Legacy Monolith' },
-  'l-daylight': { ui: 'legacy', accent: 'mono', mode: 'light', label: 'Bennett Legacy Daylight' },
+  'l-monolith': { ui: 'legacy', accent: 'mono', mode: 'dark', label: 'FNDR Monolith' },
+  'l-daylight': { ui: 'legacy', accent: 'mono', mode: 'light', label: 'FNDR Daylight' },
 };
 const WIN = "[data-lab='NarrativeCard'][data-kind='window']";
 

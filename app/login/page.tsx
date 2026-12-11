@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { isConfigured } from '@/lib/auth';
 import { LoginForm } from '@/components/LoginForm';
 import { BRAND } from '@/lib/brand';
+import { BrandLockup } from '@/components/BrandLockup';
 import { getAppearance } from '@/lib/appearance-server';
 import { treeFor } from '@/lib/appearance';
 import { LoginFormG, NoPasswordG } from '@/components/login/LoginG';
@@ -45,10 +46,15 @@ export default function LoginPage() {
     return (
       <div className="grid min-h-[70vh] place-items-center">
         <div className="w-full max-w-[340px]">
-          <div className="mb-1 flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent)' }} />
-            <span className="text-[15px] font-medium">{BRAND.name}</span>
-          </div>
+          <BrandLockup
+            className="mb-4 block h-auto"
+            fallback={
+              <div className="mb-1 flex items-center gap-2.5">
+                <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent)' }} />
+                <span className="text-[15px] font-medium">{BRAND.name}</span>
+              </div>
+            }
+          />
           <p className="mb-5 text-[12.5px] text-os-dim">No password is set on this install</p>
           <p className="text-[12.5px] leading-relaxed text-os-dim">
             Nothing is locked, so there is nothing to sign in to. Open the console directly, or set an

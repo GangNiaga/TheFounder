@@ -76,7 +76,7 @@ export async function claudeJsonWithImage<S extends ZodTypeAny>(prompt: string, 
   } catch (e) {
     return { ok: false, unavailable: false, error: `no contact sheet at ${path.basename(imagePath)}: ${e instanceof Error ? e.message : String(e)}` };
   }
-  const primary = await run('claude', ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--max-turns', '1', ...model], `${imageMessage(prompt, b64)}\n`, timeoutMs);
+  const primary = await run('claude', ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--max-turns', '1', '--allowedTools', '', ...model], `${imageMessage(prompt, b64)}\n`, timeoutMs);
   if (primary.spawnError) return { ok: false, unavailable: /ENOENT/.test(primary.spawnError), error: primary.spawnError };
   if (primary.code === 0) {
     const text = streamResult(primary.stdout);

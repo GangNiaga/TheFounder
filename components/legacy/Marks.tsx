@@ -30,12 +30,12 @@ export function ConductorEmblem({ size = 32, thinking = false, className }: { si
 }
 
 /** The deployment's mark (BRAND.mark), never a hard-coded product name (SPEC AC-15). */
-export function OsMark({ size = 34, className }: { size?: number; className?: string }) {
+export function OsMark({ size = 34, className, decorative = false }: { size?: number; className?: string; decorative?: boolean }) {
   return (
     <Image
       data-l="OsMark"
       src={BRAND.mark}
-      alt={BRAND.name}
+      alt={decorative ? '' : BRAND.name}
       width={size}
       height={size}
       className={cx('l-osmark', className)}

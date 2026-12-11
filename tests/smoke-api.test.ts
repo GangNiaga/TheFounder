@@ -10,6 +10,7 @@ beforeAll(() => {
   const emptyUsageDir = mkdtempSync(path.join(tmpdir(), 'glados-usage-'));
   process.env.CLAUDE_PROJECTS_DIR = emptyUsageDir;
   process.env.CODEX_SESSIONS_DIR = emptyUsageDir;
+  process.env.MANYCHAT_WEBHOOK_SECRET = 'test-secret';
 });
 
 type RouteEntry = {
@@ -17,6 +18,7 @@ type RouteEntry = {
   load: () => Promise<{ GET?: (req: Request, ctx?: any) => unknown }>;
   url: string; // includes any required query params
   params?: Record<string, string>; // for dynamic [param] routes
+  headers?: Record<string, string>; // extra headers (e.g. webhook secret)
 };
 
 // Every app/api/**/route.ts that exports GET, with valid params so each returns
@@ -127,7 +129,7 @@ const ROUTES: RouteEntry[] = [
   { route: 'social/sync', load: () => import('@/app/api/social/sync/route'), url: 'http://localhost/api/social/sync' },
   { route: 'tools', load: () => import('@/app/api/tools/route'), url: 'http://localhost/api/tools' },
   { route: 'ventures', load: () => import('@/app/api/ventures/route'), url: 'http://localhost/api/ventures' },
-  { route: 'webhooks/manychat', load: () => import('@/app/api/webhooks/manychat/route'), url: 'http://localhost/api/webhooks/manychat' },
+  { route: 'webhooks/manychat', load: () => import('@/app/api/webhooks/manychat/route'), url: 'http://localhost/api/webhooks/manychat', headers: { 'x-manychat-secret': 'test-secret' } },
   { route: 'workflows', load: () => import('@/app/api/workflows/route'), url: 'http://localhost/api/workflows' },
   {
     // Answers 200 with an empty list when WhatsApp is absent — honest state, never a 500.
@@ -151,10 +153,10 @@ function discoverGetRoutes(dir: string, base = ''): string[] {
 }
 
 describe('platform smoke — every GET API route answers 200 with JSON', () => {
-  test.each(ROUTES)('GET /api/$route', async ({ load, url, params }) => {
+  test.each(ROUTES)('GET /api/$route', async ({ load, url, params, headers }) => {
     const mod = await load();
     expect(mod.GET, 'route should export GET').toBeTypeOf('function');
-    const res = (await mod.GET!(new Request(url), { params })) as Response;
+    const res = (await mod.GET!(new Request(url, { headers }), { params })) as Response;
     expect(res.status, `GET ${url} should be 200 (honest state, not 500/400)`).toBe(200);
     const body = await res.json();
     expect(body && typeof body === 'object').toBe(true);

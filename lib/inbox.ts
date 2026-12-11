@@ -243,7 +243,7 @@ export function orderThreads(threads: InboxThread[], now: Date = new Date()): In
 /** Which day bucket a timestamp falls in, for the list's group labels. */
 export function dateBucket(ts: string, now: Date = new Date()): 'next' | 'later' | 'today' | 'yesterday' | 'week' | 'older' {
   const t = Date.parse(ts);
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfToday = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).getTime();
   if (t > now.getTime() + 60_000) return t < startOfToday + DAY ? 'next' : 'later';
   if (t >= startOfToday) return 'today';
   if (t >= startOfToday - DAY) return 'yesterday';

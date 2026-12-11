@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { BrandLockup } from '@/components/BrandLockup';
 
 /** The sign-in form itself. Only ever rendered when a password actually
     exists — app/login/page.tsx redirects away when one does not. */
@@ -48,10 +49,15 @@ function LoginClassic({ brandName, password, setPassword, error, busy, submit }:
   return (
     <div className="grid min-h-[70vh] place-items-center">
       <form onSubmit={submit} className="w-full max-w-[340px]">
-        <div className="mb-1 flex items-center gap-2.5">
-          <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent)' }} />
-          <span className="text-[15px] font-medium">{brandName}</span>
-        </div>
+        <BrandLockup
+          className="mb-4 block h-auto"
+          fallback={
+            <div className="mb-1 flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent)' }} />
+              <span className="text-[15px] font-medium">{brandName}</span>
+            </div>
+          }
+        />
         <p className="mb-5 text-[12.5px] text-os-dim">Operator console · sign in to continue</p>
 
         <input

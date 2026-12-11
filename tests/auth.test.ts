@@ -8,6 +8,7 @@ import {
   checkPassword,
   hashPassword,
   isConfigured,
+  newSessionCookieValue,
   passwordShapeError,
   readAuthState,
   removePassword,
@@ -83,15 +84,21 @@ describe('.env.local as the password store', () => {
     expect(file).not.toContain('a fine passphrase');
     expect(isConfigured()).toBe(true);
     expect(checkPassword('a fine passphrase')).toBe(true);
-    expect(sessionIsValid(secret)).toBe(true);
-    expect(sessionIsValid(secret.slice(1))).toBe(false);
+    // The cookie is a signed session id (`id.hmac`), never the raw secret.
+    const cookie = newSessionCookieValue();
+    expect(cookie).not.toContain(secret);
+    expect(sessionIsValid(cookie)).toBe(true);
+    expect(sessionIsValid('garbage')).toBe(false);
+    expect(sessionIsValid(`${cookie}x`)).toBe(false);
   });
   test('rotateSession keeps the password and invalidates the old cookie', () => {
-    const first = setPassword('a fine passphrase');
-    const second = rotateSession();
-    expect(second).not.toBe(first);
-    expect(sessionIsValid(first)).toBe(false);
-    expect(sessionIsValid(second)).toBe(true);
+    setPassword('a fine passphrase');
+    const cookie = newSessionCookieValue();
+    expect(sessionIsValid(cookie)).toBe(true);
+    rotateSession();
+    // The secret changed, so the old signature no longer verifies: every device signed out.
+    expect(sessionIsValid(cookie)).toBe(false);
+    expect(sessionIsValid(newSessionCookieValue())).toBe(true);
     expect(checkPassword('a fine passphrase')).toBe(true);
   });
   test('removePassword drops both lines and leaves other keys alone', () => {
@@ -112,7 +119,7 @@ describe('GET /api/auth/check', () => {
     const secret = setPassword('a fine passphrase');
     res = await GET(new Request('http://localhost/api/auth/check'));
     expect(await res.json()).toEqual({ configured: true, authed: false });
-    res = await GET(new Request('http://localhost/api/auth/check', { headers: { cookie: `other=1; glados_session=${secret}` } }));
+    res = await GET(new Request('http://localhost/api/auth/check', { headers: { cookie: `other=1; glados_session=${newSessionCookieValue()}` } }));
     expect(await res.json()).toEqual({ configured: true, authed: true });
     expect(res.headers.get('cache-control')).toBe('no-store');
   });
@@ -130,7 +137,9 @@ describe('POST /api/auth/login', () => {
     expect((await POST(json({ password: 'nope nope' }))).status).toBe(401);
     const ok = await POST(json({ password: 'a fine passphrase' }));
     expect(ok.status).toBe(200);
-    expect(sessionOf(ok)).toBe(secret);
+    const cookie = sessionOf(ok);
+    expect(cookie).not.toBe(secret); // cookie is an opaque session id, never the raw secret
+    expect(sessionIsValid(cookie)).toBe(true); // and it is valid server-side
     expect(cookieOf(ok)).toMatch(/HttpOnly/i);
     expect(cookieOf(ok)).toMatch(/SameSite=Lax/i);
   });
@@ -167,17 +176,18 @@ describe('POST /api/auth/password', () => {
   });
   test('change / rotate / remove all re-check the current password', async () => {
     const { POST } = await import('@/app/api/auth/password/route');
-    const first = setPassword('a fine passphrase');
+    setPassword('a fine passphrase');
     for (const action of ['change', 'rotate', 'remove'] as const) {
       const res = await POST(json({ action, current: 'wrong wrong', password: 'new passphrase!' }));
       expect(res.status, action).toBe(401);
     }
     expect(checkPassword('a fine passphrase')).toBe(true);
 
+    const beforeChange = newSessionCookieValue(); // another device's signed cookie
     const changed = await POST(json({ action: 'change', current: 'a fine passphrase', password: 'new passphrase!' }));
     expect(changed.status).toBe(200);
     expect(checkPassword('new passphrase!')).toBe(true);
-    expect(sessionIsValid(first)).toBe(false); // other devices signed out
+    expect(sessionIsValid(beforeChange)).toBe(false); // other devices signed out: the secret changed
     const afterChange = sessionOf(changed);
     expect(sessionIsValid(afterChange)).toBe(true);
 

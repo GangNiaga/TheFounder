@@ -117,7 +117,7 @@ async function main() {
     const owned = new Set(lab().sources.all('owned').map((s) => s.id));
     const ms = lab().measures.all();
     // 04's age-matched read: a ratio against the account's normal at a judged age (24 h, 72 h or 7 d), kept per age in `ages`
-    const ageMatched = (m: (typeof ms)[number]) => Object.values(m.ages ?? {}).some((r) => r.ratio !== null && r.ratio !== undefined);
+    const ageMatched = (m: (typeof ms)[number]) => Object.values(m.ages ?? {}).some((r: { ratio: number | null }) => r.ratio !== null && r.ratio !== undefined);
     check(ms.some((m) => owned.has(lab().posts.get(m.postId)?.sourceId ?? '') && ageMatched(m)), 'no age-matched ratio on an owned post');
     const judged7d = ms.filter((m) => m.judgedAgeH === 168 && m.breakout !== null);
     check(judged7d.length > 0, 'no post judged at 7 days');

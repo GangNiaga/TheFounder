@@ -61,12 +61,12 @@ describe('lab store', () => {
     s.dissections.upsert({
       postId: 'p1', format: 'tutorial_walkthrough', hookForm: 'results_first', emotionalTrigger: 'curiosity', hookChannel: 'mixed', hookText: 'h', firstFrameText: 'f',
       structureType: 'demo_reveal', beats: [{ type: 'hook', startPct: 0, endPct: 8, summary: '' }], pacing: 'punchy', pillar: 'educational', ctaType: 'follow',
-      tension: { falseBelief: 'a', reframe: 'b' }, confidences: { format: 0.9 }, qualityNotes: '', modelId: 'm', promptVersion: 'v1', analysedAt: '2026-10-01T00:00:00.000Z',
+      tension: { falseBelief: 'a', reframe: 'b' }, confidences: { format: 0.9 } as Record<string, number>, qualityNotes: '', modelId: 'm', promptVersion: 'v1', analysedAt: '2026-10-01T00:00:00.000Z',
     });
     const d = s.dissections.get('p1')!;
     expect(d.beats[0]).toEqual({ type: 'hook', startPct: 0, endPct: 8, summary: '' });
     expect(d.tension).toEqual({ falseBelief: 'a', reframe: 'b' });
-    expect(d.confidences.format).toBe(0.9);
+    expect((d.confidences as Record<string, number>).format).toBe(0.9);
   });
 
   test('topics keep a Float32 embedding blob', () => {

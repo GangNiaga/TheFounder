@@ -12,14 +12,17 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
  * the maintainer's ring-S OsMark are retired.
  */
 describe('branding', () => {
-  test('the one sidebar DOM (every width) brands with the deployment\'s mark via next/image', () => {
+  test('the one sidebar DOM (every width) delegates its responsive artwork to the brand component', () => {
     const sidebar = read('components/Sidebar.tsx');
-    expect(sidebar.split('src={brand.mark}').length - 1).toBe(1);
-    expect(sidebar).toContain("import Image from 'next/image'");
-    expect(sidebar).not.toContain('glados-wordmark');
-    expect(sidebar).not.toContain('os-rail-mark');
-    expect(sidebar).not.toContain('GLADOS');
-    expect(sidebar).not.toContain('OsMark');
+    const artwork = read('components/SidebarBrand.tsx');
+    expect(sidebar).toContain('<SidebarBrand brand={brand} ui={ui} />');
+    expect(artwork.split('src={mark}').length - 1).toBe(2);
+    expect(artwork).toContain('src={wordmark}');
+    expect(artwork).toContain("import Image from 'next/image'");
+    expect(artwork).not.toContain('glados-wordmark');
+    expect(artwork).not.toContain('os-rail-mark');
+    expect(artwork).not.toContain('GLADOS');
+    expect(artwork).not.toContain('OsMark');
   });
 
   test('the mark asset ships with the app and the glow lives in CSS', () => {
@@ -39,8 +42,8 @@ describe('branding', () => {
 describe('brand per deployment', () => {
   test('unset shows the client product; glados shows the operator\'s own', async () => {
     const { brandFor } = await import('@/lib/brand');
-    expect(brandFor(undefined).name).toBe('FounderOS');
-    expect(brandFor('').mark).toBe('/brand/founderos-mark.png');
+    expect(brandFor(undefined).name).toBe('FNDR');
+    expect(brandFor('').mark).toBe('/brand/fndr-mark.svg');
     expect(brandFor(' GladOS ').name).toBe('GladOS');
     expect(brandFor('glados').mark).toBe('/brand/glados-mark.png');
   });

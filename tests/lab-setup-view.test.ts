@@ -10,7 +10,7 @@ import { setLabFetchImpl } from '@/lib/lab/net';
 import { seedLabFixtures } from '@/lib/lab/fixtures';
 import { setBinProbe } from '@/lib/lab/setup/health';
 import { setupView } from '@/lib/lab/setup/view';
-import { BRAND } from '@/lib/brand';
+import { BRAND, isClientBrand } from '@/lib/brand';
 import { estimatePlan } from '@/lib/lab/setup/estimate';
 import { predictGates } from '@/lib/lab/setup/gates';
 
@@ -65,11 +65,11 @@ describe('AC-08-6: the blank Setup view', () => {
     }
     expect(v.spend.monthTotal).toBe(0);
     expect(v.focus).toBe('checklist');
-    // vitest runs as the default brand (the FounderOS client build): no agent label, the cron line
-    if (BRAND.id === 'founderos') expect(v.schedule).toMatchObject({ installed: false, label: 'Runs when lab-sync tick is called. Call it every 15 minutes from cron or launchd.', agentLabel: null });
+    // vitest runs as the default brand (the TheFounder client build): no agent label, the cron line
+    if (isClientBrand(BRAND.id)) expect(v.schedule).toMatchObject({ installed: false, label: expect.stringContaining('lab-sync tick'), agentLabel: null });
     else expect(v.schedule).toMatchObject({ installed: false, label: 'Not scheduled yet', agentLabel: 'glados.agent.lab' });
     expect(v.schedule.jobs).toHaveLength(24);
-    expect(v.brand).toMatchObject({ name: BRAND.name, isClient: BRAND.id === 'founderos' });
+    expect(v.brand).toMatchObject({ name: BRAND.name, isClient: isClientBrand(BRAND.id) });
   });
 
   test('AC-08-1: not_configured rows carry Set up; the required Apify row is one of them', () => {

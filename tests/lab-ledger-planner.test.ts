@@ -69,7 +69,7 @@ describe('Thompson planner (06 section 11)', () => {
   test('AC-06-48 a clickbait post\'s reward is capped at 0', () => {
     const s = world(20, { clickbait: 'pl3' });
     const o = plannerObservations(s).find((x) => x.postId === 'pl3')!;
-    expect(s.measures.get('pl3')!.ages['72'].ratio).toBeGreaterThan(1);
+    expect((s.measures.get('pl3')!.ages as Record<string, { ratio: number | null }>)['72'].ratio).toBeGreaterThan(1);
     expect(o.y).toBe(0);
   });
 

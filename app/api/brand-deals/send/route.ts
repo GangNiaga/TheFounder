@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { gateResponse } from '@/lib/gates';
 import { getBrandDeals, invalidateBrandDealsCache } from '@/lib/brand-deals';
 
 export const runtime = 'nodejs';
@@ -15,6 +16,9 @@ export async function POST(req: Request) {
   } catch (e) {
     return NextResponse.json({ ok: false, error: String(e) }, { status: 400 });
   }
+  const gated = gateResponse('GLADOS_WRITES', { dealId });
+  if (gated) return gated;
+
   const { execFile } = await import('node:child_process');
   const os = await import('node:os');
   const gsend = process.env.GSEND_BIN ?? `${os.homedir()}/bin/gsend`;

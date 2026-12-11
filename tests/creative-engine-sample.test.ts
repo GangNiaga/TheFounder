@@ -23,7 +23,7 @@ describe('sample world', () => {
     const c = sampleCampaign();
     expect(c.concept.product).toBe(SAMPLE_PRODUCT);
     expect(c.concept.text).toMatch(/desk lamp/);
-    expect(blob).not.toMatch(/GladOS|FounderOS|GLADOS|FOUNDEROS/);
+    expect(blob).not.toMatch(/GladOS|FounderOS|GLADOS|FOUNDEROS|FNDR|TheFounder|THEFOUNDER|Founder OS/);
     expect(blob).not.toMatch(/replac(ing|e|ed) (staff|my|three|the role)/i);
     expect(blob).not.toMatch(/—/);
   });

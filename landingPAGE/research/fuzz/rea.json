@@ -1,0 +1,61 @@
+{
+  "record_type": "Selected design observations from REA CLI Evidence",
+  "evidence_id": "ev_3dcf1efc046f03ec5712d457014103ac41ffbb001436fea706d5a09686c37275",
+  "operation": "capture_browser_scenario",
+  "url": "https://fuzz.framer.website/",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "steps": [
+    {
+      "step_id": "scenario_start",
+      "action": "goto_start",
+      "status": "completed",
+      "elapsed_ms": 5401
+    },
+    {
+      "step_id": "settle",
+      "action": "wait_for_timeout",
+      "status": "completed",
+      "elapsed_ms": 2690
+    }
+  ],
+  "capture_completeness": {
+    "status": "complete",
+    "equality_eligible": true,
+    "missing_sections": [],
+    "truncated_sections": []
+  },
+  "browser_cleanup": "terminated-owned-process",
+  "accessibility_snapshot_sha256": "0ac6d94380ac01bdf9460c20482c4f745ec771be7eb9751783a0fa1e73033d65",
+  "accessibility_snapshot_bytes": 6028,
+  "heading_counts": {
+    "h2": 5,
+    "h1": 1,
+    "h3": 13
+  },
+  "section_order": [
+    "Hero and sound toggle",
+    "Studio introduction",
+    "Four linked work cards",
+    "Four service descriptions",
+    "Five FAQ headings",
+    "Contact call to action and footer"
+  ],
+  "routes": [
+    "./contact",
+    "./studio",
+    "./work",
+    "./work/moonbake",
+    "./work/pebble",
+    "./work/fizzwell",
+    "./work/loop-cycles",
+    "./"
+  ],
+  "sound_initial_state": "off",
+  "limitations": [
+    "One accessibility snapshot after 2500ms at the home URL.",
+    "Motion, rendered appearance, activation behavior and destinations were not exercised by this REA run."
+  ]
+}

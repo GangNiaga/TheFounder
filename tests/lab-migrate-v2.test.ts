@@ -183,8 +183,9 @@ describe('one migration, one place (08.11.2 grep test)', () => {
 
   test('exactly one function migrateLabV2, and no ALTER TABLE lab_ outside lib/db.ts', () => {
     const defs = source.filter((f) => /function migrateLabV2\b/.test(fs.readFileSync(f, 'utf8')));
-    expect(defs.map((f) => path.relative(ROOT, f))).toEqual(['lib/db.ts']);
-    const alters = source.filter((f) => path.relative(ROOT, f) !== 'lib/db.ts' && /ALTER TABLE lab_/.test(fs.readFileSync(f, 'utf8')));
-    expect(alters.map((f) => path.relative(ROOT, f))).toEqual([]);
+    const rel = (f: string) => path.relative(ROOT, f).split(path.sep).join('/');
+    expect(defs.map(rel)).toEqual(['lib/db.ts']);
+    const alters = source.filter((f) => rel(f) !== 'lib/db.ts' && /ALTER TABLE lab_/.test(fs.readFileSync(f, 'utf8')));
+    expect(alters.map(rel)).toEqual([]);
   });
 });

@@ -31,7 +31,7 @@ import {
   type CssFinding,
   type TsxFinding,
 } from './helpers/glass-faces';
-import { tsxFiles } from './helpers/glass-lint';
+import { relPath, tsxFiles } from './helpers/glass-lint';
 import { evalColour, over, ratio, rootCascade, substitute, type RGBA } from './helpers/lab-colour';
 import { GLOBALS_CSS, splitSelectors } from './helpers/theme-css';
 
@@ -341,7 +341,7 @@ const TSX_NOT_FACES: [string, string, number, Why, string][] = [
 
 const CSS_FOUND = cssFindings(ROOT, CARRIES);
 const TSX_FOUND = tsxFiles(ROOT, ['app', 'components', 'founderos', 'lib']).flatMap((abs) => {
-  const f = abs.slice(ROOT.length + 1);
+  const f = relPath(ROOT, abs);
   return tsxFindings(f, readFileSync(abs, 'utf8'));
 });
 const cssKey = (f: CssFinding) => `${f.file} ${norm(f.selector)}`;

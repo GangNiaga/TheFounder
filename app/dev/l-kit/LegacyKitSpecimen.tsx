@@ -26,6 +26,7 @@ import {
   ToggleChip,
 } from '@/components/legacy';
 import { setupHrefFor } from '@/lib/integrations-catalog';
+import { STYLE_LABELS } from '@/lib/appearance';
 
 /** Specimen data only: every number on this page is a fixture, and the SAMPLE chip says so. */
 const SERIES = {
@@ -59,7 +60,7 @@ export function LegacyKitSpecimen() {
   return (
     <div data-l="KitSpecimen" className="flex flex-col gap-5">
       <SlabTitle
-        eyebrow="Kit · Bennett Legacy · specimen"
+        eyebrow={`Kit · ${STYLE_LABELS.legacy} · specimen`}
         title="Legacy kit"
         meta="every primitive and state · specimen data · nothing here is live"
         right={

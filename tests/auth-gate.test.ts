@@ -57,6 +57,12 @@ describe('open paths', () => {
     expect(gate({ pathname: '/login', hostname: '192.168.1.5', configured: false })).toBe('pass');
     expect(gate({ pathname: '/api/auth/check', configured: true, authed: false })).toBe('pass');
   });
+
+  test('public install metadata loads without an operator session', () => {
+    expect(isOpenPath('/manifest.webmanifest')).toBe(true);
+    expect(gate({ pathname: '/manifest.webmanifest', configured: true, authed: false })).toBe('pass');
+    expect(isOpenPath('/manifest.webmanifest/private')).toBe(false);
+  });
 });
 
 describe('no password set (fresh download)', () => {

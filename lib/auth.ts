@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { readEnvLocal, removeEnvLocal, upsertEnvLocal } from '@/lib/creds';
 
 /**
@@ -25,6 +25,24 @@ export const MAX_PASSWORD_LENGTH = 512;
 // `$`-delimited hash would come through process.env mangled.
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 32 } as const;
 const MAX_N = 1 << 20;
+
+/**
+ * Stateless sessions: the cookie carries `<random id>.<hmac(id, sessionSecret)>`.
+ * Verified without server state, so sessions survive Next.js route recompiles
+ * and server restarts; rotating the secret signs out every device at once.
+ * The secret itself never travels in the cookie.
+ */
+const SESSION_ID_BYTES = 24;
+const SESSION_SIG_LEN = 32;
+
+function sessionSignature(sessionId: string, secret: string): string {
+  return createHmac('sha256', secret).update(sessionId).digest('hex').slice(0, SESSION_SIG_LEN);
+}
+
+export function newSessionCookieValue(): string {
+  const id = randomBytes(SESSION_ID_BYTES).toString('hex');
+  return `${id}.${sessionSignature(id, readAuthState().sessionSecret ?? '')}`;
+}
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16);
@@ -76,7 +94,12 @@ export function isConfigured(): boolean {
 export function sessionIsValid(cookie: string | undefined | null): boolean {
   const { configured, sessionSecret } = readAuthState();
   if (!configured || !cookie || !sessionSecret) return false;
-  return sameSecret(cookie, sessionSecret);
+  const dot = cookie.lastIndexOf('.');
+  if (dot <= 0) return false;
+  const id = cookie.slice(0, dot);
+  const sig = cookie.slice(dot + 1);
+  const expected = sessionSignature(id, sessionSecret);
+  return sig.length === expected.length && sameSecret(sig, expected);
 }
 
 export function checkPassword(password: string): boolean {
@@ -117,13 +140,13 @@ export function removePassword(): void {
   removeEnvLocal([PASSWORD_HASH_KEY, SESSION_SECRET_KEY]);
 }
 
-export function sessionCookieOptions() {
+export function sessionCookieOptions(secure?: boolean) {
   return {
     httpOnly: true, // JavaScript on the page can never read it
     sameSite: 'lax' as const, // not sent on cross-site POSTs → blocks CSRF
     path: '/',
     maxAge: 60 * 60 * 24 * 30,
-    secure: false, // served over plain http on localhost / a private interface
+    secure: secure === true, // only over HTTPS; plain http on localhost still works
   };
 }
 
@@ -132,17 +155,30 @@ export function sessionCookieOptions() {
 const attempts = new Map<string, { n: number; at: number }>();
 const WINDOW_MS = 60_000;
 const MAX_TRIES = 8;
+const MAX_KEYS = 10_000;
+const GLOBAL_BUCKET = '__global__';
+
+function trustProxy(): boolean {
+  return process.env.GLADOS_TRUST_PROXY === '1';
+}
 
 export function clientKey(req: Request): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  if (trustProxy()) {
+    const xff = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+    if (xff) return xff;
+  }
+  return 'local';
 }
 
 export function throttled(key: string, now = Date.now()): boolean {
+  evictExpired(now);
   const rec = attempts.get(key);
   return !!rec && now - rec.at < WINDOW_MS && rec.n >= MAX_TRIES;
 }
 
 export function recordFailure(key: string, now = Date.now()): void {
+  evictExpired(now);
+  if (attempts.size >= MAX_KEYS && !attempts.has(key)) key = GLOBAL_BUCKET;
   const rec = attempts.get(key);
   attempts.set(key, rec && now - rec.at < WINDOW_MS ? { n: rec.n + 1, at: rec.at } : { n: 1, at: now });
 }
@@ -154,6 +190,12 @@ export function clearFailures(key: string): void {
 /** For tests. */
 export function resetThrottle(): void {
   attempts.clear();
+}
+
+function evictExpired(now: number): void {
+  for (const [k, rec] of attempts) {
+    if (now - rec.at >= WINDOW_MS) attempts.delete(k);
+  }
 }
 
 export function cookieFromHeader(header: string | null, name: string): string | undefined {

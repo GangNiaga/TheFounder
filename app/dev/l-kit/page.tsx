@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getAppearance } from '@/lib/appearance-server';
-import { treeFor } from '@/lib/appearance';
+import { STYLE_LABELS, treeFor } from '@/lib/appearance';
 import { PageHeader } from '@/components/PageHeader';
 import { LegacyKitSpecimen } from './LegacyKitSpecimen';
 
@@ -19,7 +19,7 @@ export default function LegacyKitPage() {
   return (
     <PageHeader
       title="Legacy kit"
-      eyebrow="This specimen renders under the Bennett Legacy style. Switch to it in Settings, Appearance, to see the kit."
+      eyebrow={`This specimen renders under the ${STYLE_LABELS.legacy} style. Switch to it in Settings, Appearance, to see the kit.`}
     />
   );
 }

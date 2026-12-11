@@ -5,6 +5,7 @@ import {
   checkPassword,
   clearFailures,
   clientKey,
+  newSessionCookieValue,
   readAuthState,
   recordFailure,
   sessionCookieOptions,
@@ -40,6 +41,10 @@ export async function POST(req: Request) {
 
   clearFailures(key);
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, state.sessionSecret, sessionCookieOptions());
+  res.cookies.set(
+    SESSION_COOKIE,
+    newSessionCookieValue(),
+    sessionCookieOptions((req.headers.get('x-forwarded-proto') ?? 'http') === 'https'),
+  );
   return res;
 }

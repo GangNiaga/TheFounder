@@ -16,7 +16,7 @@ async function run(prompt: string, timeoutMs: number, model?: string): Promise<{
   return new Promise((resolve) => {
     const child = execFile(
       'claude',
-      ['-p', prompt, '--output-format', 'json', '--max-turns', '1', ...(model ? ['--model', model] : [])],
+      ['-p', prompt, '--output-format', 'json', '--max-turns', '1', '--allowedTools', '', ...(model ? ['--model', model] : [])],
       { timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 },
       (err, stdout, stderr) => {
         if (err) {

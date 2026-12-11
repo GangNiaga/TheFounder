@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/data';
 import { parseManyChatWebhook } from '@/lib/connectors/manychat-webhook';
+import { sameSecret } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export async function POST(request: Request): Promise<Response> {
       { status: 503 },
     );
   }
-  if (request.headers.get('x-manychat-secret') !== secret) {
+  if (!sameSecret(request.headers.get('x-manychat-secret') ?? '', secret)) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
@@ -40,8 +41,11 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 /** Lightweight health check: how many DMs are stored. */
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   const secret = process.env.MANYCHAT_WEBHOOK_SECRET;
+  if (!secret || !sameSecret(request.headers.get('x-manychat-secret') ?? '', secret)) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
   return NextResponse.json({
     ok: true,
     endpoint: 'manychat-webhook',

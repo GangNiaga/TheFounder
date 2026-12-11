@@ -65,7 +65,7 @@ URL forces the mode for one load (screenshots, audits) and is never stored.
 ## Defaults
 
 - **Fresh install, private build** (`GLADOS_BRAND=glados`): GladOS · Ice · Dark.
-- **Fresh install, client build** (FounderOS brand, no `GLADOS_BRAND`):
+- **Fresh install, client build** (FNDR brand, no `GLADOS_BRAND`):
   Bennett Legacy · Monolith · Dark (`defaultAppearanceFor`, SPEC T1 default).
 - **Existing install** (a stored Classic theme, no appearance cookie): stays
   Classic until the operator switches. A stored choice always wins.

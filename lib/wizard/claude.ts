@@ -35,7 +35,7 @@ export async function wizardExchange(
   timeoutMs = 120_000,
 ): Promise<WizardExchange> {
   const { execFile } = await import('node:child_process');
-  const args = ['-p', prompt, '--output-format', 'json', '--append-system-prompt', systemAppend];
+  const args = ['-p', prompt, '--output-format', 'json', '--append-system-prompt', systemAppend, '--allowedTools', ''];
   if (sessionId) args.push('--resume', sessionId);
   return new Promise((resolve) => {
     execFile('claude', args, { timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {

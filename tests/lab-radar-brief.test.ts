@@ -79,7 +79,7 @@ describe('AC-05-30, AC-05-31 the Wizard hook', () => {
   };
   const files = () => {
     const out: string[] = [];
-    const walk = (d: string) => fs.existsSync(d) && fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : out.push(path.relative(home, path.join(d, e.name)))));
+    const walk = (d: string) => fs.existsSync(d) && fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : out.push(path.relative(home, path.join(d, e.name)).split(path.sep).join('/'))));
     walk(home);
     return out.sort();
   };

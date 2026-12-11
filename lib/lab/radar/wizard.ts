@@ -13,13 +13,13 @@ import { localParts } from '@/lib/lab/radar/util';
 export const WIZARD_ALIVE_MAX_MS = 10 * 60_000;
 export const WIZARD_GIVE_UP_MIN = 10 * 60;
 
-export const wizardDir = (home: string = os.homedir()) => path.join(home, '.config', 'wizard');
-export const briefFilePath = (day: string, home: string = os.homedir()) => path.join(wizardDir(home), 'events', `lab-brief-${day}.json`);
+export const wizardDir = (home: string = os.homedir()) => path.posix.join(home, '.config', 'wizard');
+export const briefFilePath = (day: string, home: string = os.homedir()) => path.posix.join(wizardDir(home), 'events', `lab-brief-${day}.json`);
 
 /** `~/.config/wizard/alive` exists and its mtime is under 10 minutes old. */
 export function wizardAlive(home: string = os.homedir(), now: Date = new Date()): boolean {
   try {
-    const st = fs.statSync(path.join(wizardDir(home), 'alive'));
+    const st = fs.statSync(path.posix.join(wizardDir(home), 'alive'));
     return now.getTime() - st.mtimeMs < WIZARD_ALIVE_MAX_MS;
   } catch {
     return false;
@@ -79,7 +79,7 @@ export function sendMorningBriefToWizard(
     items: brief.items.map((i) => ({ kind: i.kind, line: i.line, href: i.href })),
     href: '/lab/radar',
   };
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.mkdirSync(path.posix.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(payload, null, 2));
   fs.renameSync(tmp, file);

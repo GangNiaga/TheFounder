@@ -1,0 +1,223 @@
+{
+  "type": [
+    [
+      "Inter, \"Inter Placeholder\", sans-serif",
+      "13px",
+      "15.6px",
+      "0.78px",
+      "uppercase",
+      "600"
+    ],
+    [
+      "\"TG - Neighbor Regular\", \"TG - Neighbor Regular Placeholder\", sans-serif",
+      "96px",
+      "86.4px",
+      "normal",
+      "uppercase",
+      "400"
+    ],
+    [
+      "Inter, \"Inter Placeholder\", sans-serif",
+      "16px",
+      "23.2px",
+      "-0.16px",
+      "none",
+      "500"
+    ],
+    [
+      "sans-serif",
+      "12px",
+      "normal",
+      "normal",
+      "none",
+      "400"
+    ],
+    [
+      "Inter, \"Inter Placeholder\", sans-serif",
+      "13px",
+      "13px",
+      "0.52px",
+      "uppercase",
+      "600"
+    ],
+    [
+      "\"TG - Neighbor Regular\", \"TG - Neighbor Regular Placeholder\", sans-serif",
+      "68px",
+      "62.56px",
+      "normal",
+      "uppercase",
+      "400"
+    ],
+    [
+      "Inter, \"Inter Placeholder\", sans-serif",
+      "21px",
+      "28.35px",
+      "-0.42px",
+      "none",
+      "500"
+    ],
+    [
+      "\"TG - Neighbor Regular\", \"TG - Neighbor Regular Placeholder\", sans-serif",
+      "30px",
+      "30px",
+      "normal",
+      "uppercase",
+      "400"
+    ],
+    [
+      "\"TG - Neighbor Regular\", \"TG - Neighbor Regular Placeholder\", sans-serif",
+      "100px",
+      "90px",
+      "normal",
+      "none",
+      "400"
+    ],
+    [
+      "Inter, \"Inter Placeholder\", sans-serif",
+      "14px",
+      "19.6px",
+      "normal",
+      "none",
+      "500"
+    ]
+  ],
+  "network": [
+    {
+      "url": "https://www.googletagmanager.com/gtag/js",
+      "type": "script"
+    },
+    {
+      "url": "https://events.framer.com/script",
+      "type": "script"
+    },
+    {
+      "url": "https://framerusercontent.com/images/l2DyfzGtRMkEv6gS8RD87XbNb4.jpg",
+      "type": "img"
+    },
+    {
+      "url": "https://framerusercontent.com/images/66czQdI28TepgmoYqPxawcd81bs.jpg",
+      "type": "img"
+    },
+    {
+      "url": "https://framerusercontent.com/images/wAccCRteMdW0LpsyTH2nhzHCfI.png",
+      "type": "img"
+    },
+    {
+      "url": "https://framerusercontent.com/images/eNiNHhVI2bpYb6xyUhxdluzkdyo.png",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/rolldown-runtime.Bi-D_2cA.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/react.Dxe_2v0O.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/framer.KXI7iex_.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/motion.x14TTX80.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/toplevel-deps.D4sMDdIy.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/Hfwz4c3yRGJzTQ1VDcqgrfhK2lyZO1pYPH60qZzfvLg.CppU-FOI.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/lKrCxnAAi.CZH6MLQw.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/RQbKSvsEx.AejD0oTs.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/bNsNRkbEQ.VEd-kK28.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/qmugfdcHF.D1aSWjyW.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/shared-lib.Dq4XZ3-B.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/augiA20Il.wp3w_1VG.mjs",
+      "type": "other"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/script_main.DzFrQ4Aq.mjs",
+      "type": "script"
+    },
+    {
+      "url": "https://framerusercontent.com/assets/2zoNf0T7ZVmzRFQrODmo5OiEeY.woff2",
+      "type": "css"
+    },
+    {
+      "url": "https://framerusercontent.com/assets/yDtI2UI8XcEg1W2je9XPN3Noo.woff2",
+      "type": "css"
+    },
+    {
+      "url": "https://framerusercontent.com/assets/UjlFhCnUjxhNfep4oYBPqnEssyo.woff2",
+      "type": "css"
+    },
+    {
+      "url": "https://framerusercontent.com/images/WBtTWyRZOH2iZ7VXFZBJCzWQ.png",
+      "type": "img"
+    },
+    {
+      "url": "https://framerusercontent.com/images/4ZxMjsi47HAUsDNzARajIoqaBM.png",
+      "type": "img"
+    },
+    {
+      "url": "https://framerusercontent.com/sites/38AFGub1bWEAftxVKtaZJy/PX9hIOIVM.DsZiSMM7.mjs",
+      "type": "script"
+    },
+    {
+      "url": "https://framerusercontent.com/images/pz936kC7cqGzyAwUHjqCOtwc.png",
+      "type": "other"
+    },
+    {
+      "url": "https://framer.com/edit/init.mjs",
+      "type": "script"
+    },
+    {
+      "url": "https://framerusercontent.com/images/RZCL95h0NV8JO62PU3Sng9AAe5I.png",
+      "type": "img"
+    },
+    {
+      "url": "https://framerusercontent.com/images/8PuI9h3xlaIsUjSedISxKKb3do.png",
+      "type": "css"
+    },
+    {
+      "url": "https://app.framerstatic.com/chunk-F26OTZY2.mjs",
+      "type": "script"
+    },
+    {
+      "url": "https://framerusercontent.com/assets/C5AbW6QsqcglscUhJxDXmMv0.mp4",
+      "type": "fetch"
+    },
+    {
+      "url": "https://events.framer.com/anonymous",
+      "type": "beacon"
+    },
+    {
+      "url": "https://www.google-analytics.com/g/collect",
+      "type": "fetch"
+    },
+    {
+      "url": "https://framer.com/edit",
+      "type": "iframe"
+    }
+  ],
+  "animations": []
+}

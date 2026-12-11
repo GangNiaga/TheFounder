@@ -141,12 +141,17 @@ export type CssRule = { file: string; order: number; line: number; selectors: st
 export function cssRules(file: string, raw: string, order0 = 0): CssRule[] {
   const src = raw.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
   const out: CssRule[] = [];
-  const heads: { head: string; open: number }[] = [];
+  const heads: { head: string; open: number; line: number }[] = [];
   let start = 0;
+  let line = 1;
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
+    if (c === '\n') {
+      line++;
+      continue;
+    }
     if (c === '{') {
-      heads.push({ head: src.slice(start, i).trim(), open: i });
+      heads.push({ head: src.slice(start, i).trim(), open: i, line });
       start = i + 1;
     } else if (c === '}') {
       const h = heads.pop();
@@ -156,7 +161,7 @@ export function cssRules(file: string, raw: string, order0 = 0): CssRule[] {
           out.push({
             file,
             order: order0 + out.length,
-            line: src.slice(0, h.open).split('\n').length,
+            line: h.line,
             selectors: splitSelectors(h.head.replace(/\s+/g, ' ')),
             body,
             at: heads.map((x) => x.head.replace(/\s+/g, ' ')),

@@ -41,14 +41,15 @@ describe('AC-09-7: estimate.ts is pure', () => {
       if (seen.has(f)) continue;
       seen.add(f);
       for (const spec of runtimeImports(f)) {
-        if (FORBIDDEN.some((re) => re.test(spec))) bad.push(`${path.relative(ROOT, f)} -> ${spec}`);
+        if (FORBIDDEN.some((re) => re.test(spec))) bad.push(`${path.relative(ROOT, f).split(path.sep).join('/')} -> ${spec}`);
         const next = resolve(spec);
         if (next) queue.push(next);
       }
       const src = fs.readFileSync(f, 'utf8');
-      if (/[^.\w]fetch\s*\(/.test(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''))) bad.push(`${path.relative(ROOT, f)} calls fetch`);
+      const rel = path.relative(ROOT, f).split(path.sep).join('/');
+      if (/[^.\w]fetch\s*\(/.test(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''))) bad.push(`${rel} calls fetch`);
     }
     expect(bad).toEqual([]);
-    expect([...seen].map((f) => path.relative(ROOT, f))).toContain('lib/lab/setup/pricing-book.ts');
+    expect([...seen].map((f) => path.relative(ROOT, f).split(path.sep).join('/'))).toContain('lib/lab/setup/pricing-book.ts');
   });
 });

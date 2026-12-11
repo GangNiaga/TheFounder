@@ -1,5 +1,5 @@
 /**
- * The shape of the "Founder OS Cockpit" issue on the Paperclip board.
+ * The shape of the "FNDR Cockpit" issue on the Paperclip board.
  *
  * The cockpit is a standing chat thread between the operator and the Conductor,
  * not a task with a disposition. Paperclip has two automations that treat it
@@ -17,14 +17,38 @@
  * connector applies it on create and on repair.
  */
 
-export const COCKPIT_TITLE = 'Founder OS Cockpit';
+export const COCKPIT_TITLE = 'FNDR Cockpit';
+export const LEGACY_COCKPIT_TITLE = 'Founder OS Cockpit';
+export const COCKPIT_TITLE_ALIASES = [COCKPIT_TITLE, LEGACY_COCKPIT_TITLE] as const;
 
-export const COCKPIT_DESCRIPTION =
+export const LEGACY_COCKPIT_DESCRIPTION =
   'Standing thread: the operator talks to the Conductor from the Founder OS panel. ' +
   'Conductor: treat new comments here as direct messages from the operator. Reply in this thread, concisely. ' +
   'Delegate real work to the departments/Hermes Workers as separate tasks rather than doing it inline. ' +
   'This issue is a chat lane, not a task: leave it in backlog and never move it to in_progress or blocked, ' +
   'so the handoff and recovery automations skip it while a new comment still wakes you.';
+
+export const COCKPIT_DESCRIPTION =
+  'Standing thread: the operator talks to the Conductor from the FNDR panel. ' +
+  'Conductor: treat new comments here as direct messages from the operator. Reply in this thread, concisely. ' +
+  'Delegate real work to the departments/Hermes Workers as separate tasks rather than doing it inline. ' +
+  'This issue is a chat lane, not a task: leave it in backlog and never move it to in_progress or blocked, ' +
+  'so the handoff and recovery automations skip it while a new comment still wakes you.';
+
+export type CockpitIdentityPatch = { title?: string; description?: string };
+
+export function isCockpitTitle(value: unknown): value is string {
+  return COCKPIT_TITLE_ALIASES.some((title) => title === value);
+}
+
+/** Exact, non-destructive identity migration; operator-edited descriptions survive. */
+export function cockpitIdentityPatch(issue: { title?: unknown; description?: unknown }): CockpitIdentityPatch {
+  if (!isCockpitTitle(issue.title)) return {};
+  return {
+    ...(issue.title === LEGACY_COCKPIT_TITLE ? { title: COCKPIT_TITLE } : {}),
+    ...(issue.description === LEGACY_COCKPIT_DESCRIPTION ? { description: COCKPIT_DESCRIPTION } : {}),
+  };
+}
 
 /** The one status neither automation touches and that keeps comment wakes. */
 export const COCKPIT_SAFE_STATUS = 'backlog';

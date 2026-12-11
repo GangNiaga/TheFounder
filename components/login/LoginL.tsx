@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { OsMark, Pressable } from '@/components/legacy';
 import { useLogin } from '@/components/LoginForm';
+import { BrandLockup } from '@/components/BrandLockup';
 
 /**
  * /login under Bennett Legacy (founderos-ui pages/login.md): one centred
@@ -16,7 +17,7 @@ function Frame({ brandName, title, children }: { brandName: string; title: strin
   return (
     <main data-l="Login" className="l-login">
       <div className="l-login-head l-rise">
-        <OsMark size={40} />
+        <BrandLockup className="l-login-lockup" fallback={<OsMark size={40} />} />
         <div className="l-eyebrow">{'// OPERATOR CONSOLE'}</div>
         <h1 className="l-login-title">{title}</h1>
       </div>

@@ -21,7 +21,6 @@
  * `ui` comes from the root layout and then follows html[data-ui] live.
  */
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -57,9 +56,10 @@ import { GButton } from '@/components/g';
 import type { UiStyle } from '@/lib/appearance';
 import { useUiStyle } from '@/lib/use-ui-style';
 import { LegacySideFoot, LegacySideHead } from '@/components/legacy/Shell';
+import { SidebarBrand, type SidebarBrandProps } from '@/components/SidebarBrand';
 
-/** The product name and mark for this deployment (lib/brand.ts, read on the server). */
-export type BrandMark = { name: string; mark: string };
+/** The product identity for this deployment (lib/brand.ts, read on the server). */
+export type BrandMark = SidebarBrandProps['brand'];
 
 /** Window events: in, run the toggle (palette); out, a committed width change. */
 export const SIDEBAR_TOGGLE_EVENT = 'sidebar:toggle';
@@ -392,10 +392,7 @@ export function Sidebar({ brand, ui = 'classic', off = [] }: { brand: BrandMark;
           </div>
         ) : (
           <div className="os-side-head">
-            {/* the deployment's mark; its glow is CSS (.os-mark) so the asset stays clean */}
-            <Link href="/" className="os-mark-link" title={brand.name}>
-              <Image src={brand.mark} alt={brand.name} width={56} height={42} priority className="os-mark" />
-            </Link>
+            <SidebarBrand brand={brand} ui={ui} />
           </div>
         )}
         <nav ref={navRef} className="os-nav" aria-label="Views">

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { gateResponse } from '@/lib/gates';
 import { getDb } from '@/lib/data';
 import { sendManyChatText } from '@/lib/connectors/manychat';
 import type { SocialDmMessage } from '@/lib/schemas';
@@ -23,6 +24,9 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ ok: false, error: parsed.error.flatten() }, { status: 400 });
   }
   const { subscriberId, text } = parsed.data;
+
+  const gated = gateResponse('GLADOS_WRITES', { subscriberId, text });
+  if (gated) return gated;
 
   const result = await sendManyChatText(subscriberId, text);
   if (!result.ok) {

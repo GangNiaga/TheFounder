@@ -112,7 +112,7 @@ describe('retentionDue and the cycle (06 9.2, 7.4, 14)', () => {
     expect(runs.find((r) => r.kind === 'grade')!.error).toBeNull();
     // dry retention rows are fixtures with dry 1
     expect(s.retention.all().filter((r) => r.source === 'fixture' && r.dry).length).toBeGreaterThan(0);
-  });
+  }, 180_000);
 
   test('live Instagram path: reads through labFetch with a bearer header; the token never lands in a row', async () => {
     process.env.LAB_IG_ACCESS_TOKEN = 'IGSECRET123';

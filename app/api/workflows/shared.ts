@@ -34,7 +34,7 @@ export const WorkflowStepInputSchema = z.object({
   edgeLabel: z.string().nullable().optional(),
   ownerAgentId: z.string().min(1).nullable().optional(),
   kind: z.string().min(1).optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
   pos: z.object({ x: z.number(), y: z.number() }).nullable().optional(),
 });
 export type WorkflowStepInput = z.infer<typeof WorkflowStepInputSchema>;

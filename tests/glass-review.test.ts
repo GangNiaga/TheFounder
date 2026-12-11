@@ -145,7 +145,7 @@ describe('"on" on a large face: a glow behind it, never a wash behind the text (
     for (const dir of ['app', 'components', 'founderos']) {
       const walk = (d: string) => {
         for (const e of fs.readdirSync(path.join(__dirname, '..', d), { withFileTypes: true })) {
-          const rel = path.join(d, e.name);
+          const rel = path.posix.join(d, e.name);
           if (e.isDirectory()) walk(rel);
           else if (e.name.endsWith('.tsx')) {
             read(rel).split('\n').forEach((line, i) => {

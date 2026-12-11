@@ -131,7 +131,7 @@ describe('AC-05-5 cadences equal the radar rows of LAB_JOBS', () => {
 describe('AC-05-7 pause scopes', () => {
   test('PAUSED-radar stops radar, not the sync; PAUSED-lab stops all', async () => {
     const dirs = ['/auto'];
-    const only = (f: string) => (p: string) => p === path.join('/auto', f);
+    const only = (f: string) => (p: string) => p === path.posix.join('/auto', f);
     expect(pausedBy(dirs, only('PAUSED-radar'), 'radar')).toBe('/auto/PAUSED-radar');
     expect(pausedBy(dirs, only('PAUSED-radar'), 'lab')).toBeNull();
     expect(pausedBy(dirs, only('PAUSED-lab'), 'lab')).toBe('/auto/PAUSED-lab');

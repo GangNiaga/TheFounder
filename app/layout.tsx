@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { Sidebar } from '@/components/Sidebar';
 import { BRAND } from '@/lib/brand';
+import { metadataForBrand } from '@/lib/brand-metadata';
 import { Topbar } from '@/components/Topbar';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ConductorPanel } from '@/components/ConductorPanel';
@@ -46,10 +47,7 @@ const fontJetBrainsMono = localFont({
   preload: false,
 });
 
-export const metadata: Metadata = {
-  title: BRAND.title,
-  description: 'Personal operating system and AI agent command center',
-};
+export const metadata: Metadata = metadataForBrand(BRAND);
 
 function buildCommands(off: string[]): Command[] {
   const db = getDb();
@@ -81,7 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // Style, accent and mode come from the glados-appearance cookie, so the
     // server already renders the right attributes (SPEC S00 FR-2, lib/appearance.ts).
-    <html lang="en" className={`${fontGeist.variable} ${fontGeistMono.variable} ${fontJetBrainsMono.variable}`} {...htmlAttributes(appearance)} suppressHydrationWarning>
+    <html lang="en" data-brand={BRAND.name.toLowerCase()} className={`${fontGeist.variable} ${fontGeistMono.variable} ${fontJetBrainsMono.variable}`} {...htmlAttributes(appearance)} suppressHydrationWarning>
       <head>
         {/* Before first paint: resolve System mode, ?mode=, the Classic theme from
             storage and the one-time migration, so there is no flash (lib/appearance.ts). */}
@@ -97,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Bare routes (/login, lib/bare-routes.ts) render without the shell:
               ShellOnly drops the chrome and ShellColumn the shell margins. */}
           <ShellOnly>
-            <Sidebar brand={{ name: BRAND.name, mark: BRAND.mark }} ui={ui} off={off} />
+            <Sidebar brand={{ name: BRAND.name, mark: BRAND.mark, wordmark: BRAND.wordmark }} ui={ui} off={off} />
           </ShellOnly>
           {/* os-shell yields to the Wizard dock: the panel sets --conductor-w
               and the whole content column glides left instead of being covered.

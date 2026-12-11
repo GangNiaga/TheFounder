@@ -251,9 +251,24 @@ export type LabTestFilter = { kind?: LabTest['kind']; status?: LabTest['status']
 export function labStore(db: Sqlite) {
   // v2: every store sees the v2 columns, whichever path opened the database (idempotent, cheap PRAGMA checks).
   migrateLabV2(db);
-  const all = (sql: string, ...args: unknown[]) => db.prepare(sql).all(...args) as Row[];
-  const one = (sql: string, ...args: unknown[]) => db.prepare(sql).get(...args) as Row | undefined;
-  const run = (sql: string, ...args: unknown[]) => db.prepare(sql).run(...args);
+  /*
+   * Statement cache (perf). better-sqlite3 compiles a SQL string on every `prepare`; the store runs the
+   * same statements thousands of times (one per row written, one per table read), and recompiling them
+   * costs more than the query itself. A statement is bound to its connection and can be re-bound and
+   * re-run, so one compiled statement per SQL text is enough for this store's lifetime.
+   */
+  const statements = new Map<string, ReturnType<Sqlite['prepare']>>();
+  const stmt = (sql: string) => {
+    let s = statements.get(sql);
+    if (!s) {
+      s = db.prepare(sql);
+      statements.set(sql, s);
+    }
+    return s;
+  };
+  const all = (sql: string, ...args: unknown[]) => stmt(sql).all(...args) as Row[];
+  const one = (sql: string, ...args: unknown[]) => stmt(sql).get(...args) as Row | undefined;
+  const run = (sql: string, ...args: unknown[]) => stmt(sql).run(...args);
 
   /*
    * Read memo (perf). A page build reads the same whole tables many times over (measures.all up to 30

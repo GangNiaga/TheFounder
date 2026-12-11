@@ -4,7 +4,7 @@ import type { ConnectorStatus } from '@/lib/connectors/types';
 import { filmingMode } from '@/lib/paths';
 import { demoBoardAgents, demoBoardIssues, demoBoardOrg, demoBoardRuns } from '@/founderos/lib/demo-board';
 import { isAlertPosted, renderFailoverAlert, type FailoverAlert, type FailoverRun } from '@/founderos/lib/agent-failover';
-import { COCKPIT_TITLE, cockpitIssueCreateBody, cockpitRepairPatch } from '@/founderos/lib/cockpit-issue';
+import { COCKPIT_TITLE, cockpitIdentityPatch, cockpitIssueCreateBody, cockpitRepairPatch, isCockpitTitle } from '@/founderos/lib/cockpit-issue';
 
 /**
  * Paperclip: the agent harness. The board runs on the private network
@@ -332,6 +332,9 @@ let cockpitIssueId: string | null = null; // per-process cache
 type RawIssueMatch = {
   id: string;
   issueNumber: number | null;
+  title: string;
+  description: unknown;
+  canMigrate?: boolean;
 };
 
 async function findCockpitIssueByScan(): Promise<RawIssueMatch | null> {
@@ -344,13 +347,16 @@ async function findCockpitIssueByScan(): Promise<RawIssueMatch | null> {
     if (list.length === 0) break;
 
     for (const rec of list) {
+      if (!rec || typeof rec !== 'object') continue;
       const r = rec as Record<string, unknown>;
-      if (r.title !== COCKPIT_TITLE || r.status === 'done' || r.status === 'cancelled' || typeof r.id !== 'string') {
+      if (!isCockpitTitle(r.title) || r.status === 'done' || r.status === 'cancelled' || typeof r.id !== 'string') {
         continue;
       }
       matches.push({
         id: r.id,
         issueNumber: typeof r.issueNumber === 'number' ? r.issueNumber : null,
+        title: r.title,
+        description: r.description,
       });
     }
 
@@ -359,13 +365,15 @@ async function findCockpitIssueByScan(): Promise<RawIssueMatch | null> {
   }
 
   matches.sort((a, b) => {
+    if (a.title !== b.title) return a.title === COCKPIT_TITLE ? -1 : 1;
     if (a.issueNumber === null && b.issueNumber === null) return a.id.localeCompare(b.id);
     if (a.issueNumber === null) return 1;
     if (b.issueNumber === null) return -1;
     return a.issueNumber - b.issueNumber;
   });
 
-  return matches[0] ?? null;
+  const selected = matches[0];
+  return selected ? { ...selected, canMigrate: matches.length === 1 } : null;
 }
 
 async function patchIssue(issueId: string, patch: Record<string, unknown>): Promise<boolean> {
@@ -380,12 +388,25 @@ async function patchIssue(issueId: string, patch: Record<string, unknown>): Prom
   return res.ok;
 }
 
-async function findOpenCockpitIssue(): Promise<Record<string, unknown> | null> {
+async function migrateCockpitIdentity(issue: RawIssueMatch): Promise<void> {
+  const patch = issue.canMigrate ? cockpitIdentityPatch(issue) : {};
+  if (Object.keys(patch).length === 0) return;
+  try {
+    const patched = await patchIssue(issue.id, patch);
+    if (!patched) console.warn('[paperclip] cockpit identity PATCH rejected; keeping existing issue', issue.id);
+  } catch {
+    console.warn('[paperclip] cockpit identity PATCH failed; keeping existing issue', issue.id);
+  }
+}
+
+async function findOpenCockpitIssue(): Promise<{ issue: Record<string, unknown>; canMigrate: boolean } | null> {
   const c = creds();
   if (!c) return null;
-  const id = COCKPIT_PINNED_ISSUE_ID ?? (await findCockpitIssueByScan())?.id ?? null;
-  if (!id) return null;
-  const res = await boardFetch(`${c.url}/api/issues/${id}`, {
+  const match = COCKPIT_PINNED_ISSUE_ID
+    ? { id: COCKPIT_PINNED_ISSUE_ID, canMigrate: true }
+    : await findCockpitIssueByScan();
+  if (!match) return null;
+  const res = await boardFetch(`${c.url}/api/issues/${match.id}`, {
     headers: { Authorization: `Bearer ${c.key}` },
     cache: 'no-store',
     signal: AbortSignal.timeout(4000),
@@ -393,7 +414,7 @@ async function findOpenCockpitIssue(): Promise<Record<string, unknown> | null> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const body = (await res.json()) as Record<string, unknown>;
   const issue = (body.issue ?? body) as Record<string, unknown>;
-  return typeof issue.id === 'string' ? issue : null;
+  return typeof issue.id === 'string' ? { issue, canMigrate: match.canMigrate === true } : null;
 }
 
 /**
@@ -413,7 +434,10 @@ export async function ensureCockpitIssue(): Promise<string> {
 
   const existing = await findCockpitIssueByScan();
   if (existing) {
+    // Cache the existing ID before the best-effort migration: a rejected PATCH
+    // must never fall through to creating a duplicate cockpit.
     cockpitIssueId = existing.id;
+    await migrateCockpitIdentity(existing);
     return existing.id;
   }
 
@@ -429,7 +453,7 @@ export async function ensureCockpitIssue(): Promise<string> {
   const created = (await res.json()) as Record<string, unknown>;
   const issue = (created.issue ?? created) as Record<string, unknown>;
   if (typeof issue.id !== 'string') throw new Error('cockpit issue create returned no id');
-  console.warn('[paperclip] created fallback Founder OS Cockpit issue', issue.id);
+  console.warn('[paperclip] created fallback FNDR Cockpit issue', issue.id);
   cockpitIssueId = issue.id;
   return issue.id;
 }
@@ -442,14 +466,20 @@ export async function ensureCockpitIssue(): Promise<string> {
 export async function repairCockpitIssue(): Promise<'ok' | 'patched' | 'failed' | 'skipped'> {
   if (!creds()) return 'skipped';
   try {
-    const issue = await findOpenCockpitIssue();
-    if (!issue) return 'ok';
+    const found = await findOpenCockpitIssue();
+    if (!found) return 'ok';
+    const { issue, canMigrate } = found;
     const conductor = (await paperclipAgents().catch(() => [] as PaperclipAgent[])).find((a) => a.name.toLowerCase() === 'conductor');
-    const patch = cockpitRepairPatch(
+    const closed = issue.status === 'done' || issue.status === 'cancelled';
+    const repair = cockpitRepairPatch(
       { status: issue.status as string, assigneeAgentId: issue.assigneeAgentId as string | null, assigneeUserId: issue.assigneeUserId as string | null },
       conductor?.id,
     );
-    if (!patch) return 'ok';
+    const patch = {
+      ...(canMigrate && !closed ? cockpitIdentityPatch(issue) : {}),
+      ...repair,
+    };
+    if (Object.keys(patch).length === 0) return 'ok';
     return (await patchIssue(issue.id as string, patch)) ? 'patched' : 'failed';
   } catch {
     return 'failed';

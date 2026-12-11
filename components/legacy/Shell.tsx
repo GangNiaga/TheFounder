@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { BRAND } from '@/lib/brand';
@@ -12,13 +13,15 @@ import { OsMark } from './Marks';
  * from BRAND, never a hard-coded product name (SPEC AC-15).
  */
 
-/** Logo lockup: the mark, the product name, the operator subtitle. The rail shows the mark only (CSS). */
+/** Wordmark in the expanded FNDR sidebar; monogram in the rail and for legacy brands. */
 export function LegacySideHead() {
+  const wordmark = BRAND.wordmark;
   return (
-    <Link href="/" className="l-side-lockup" data-l="SideLockup" title={BRAND.name}>
-      <OsMark size={34} className="l-side-mark" />
+    <Link href="/" className="l-side-lockup" data-l="SideLockup" title={BRAND.name} aria-label={`${BRAND.name} home`}>
+      <OsMark size={34} className={wordmark ? 'l-side-mark os-mark-rail' : 'l-side-mark'} decorative />
+      {wordmark ? <Image src={wordmark} alt="" width={112} height={30} priority className="l-side-wordmark os-wordmark" /> : null}
       <span className="l-side-word">
-        <span className="l-side-name">{BRAND.name}</span>
+        {!wordmark ? <span className="l-side-name">{BRAND.name}</span> : null}
         <span className="l-side-sub">Operator mode</span>
       </span>
     </Link>

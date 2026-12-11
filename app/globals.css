@@ -2663,6 +2663,9 @@ html.sidebar-dragging :is(.os-sidebar, .os-shell, .bh-page, .bh-skeleton, .ib-pa
   .os-side-head .os-mark {
     width: 40px;
   }
+  .os-side-head .os-wordmark {
+    width: 88px;
+  }
 }
 
 /* nav: groups, titles, rows (labelled sidebar) */
@@ -2725,6 +2728,12 @@ html.sidebar-dragging :is(.os-sidebar, .os-shell, .bh-page, .bh-skeleton, .ib-pa
 :where(html[data-sidebar='rail'] .os-sidebar) .os-side-head .os-mark {
   width: 30px;
   filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.5)) drop-shadow(0 0 8px rgb(255 255 255 / 0.25));
+}
+:where(html[data-sidebar='rail'] .os-sidebar) .os-side-head .os-wordmark {
+  display: none;
+}
+:where(html[data-sidebar='rail'] .os-sidebar) .os-side-head .os-mark-rail {
+  display: block;
 }
 :where(html[data-sidebar='rail'] .os-sidebar) .os-nav {
   padding: 0 0 16px;
@@ -2997,6 +3006,18 @@ html:not([data-sidebar]):has(.os-sidebar[data-canvas='1']) .os-topbar {
 }
 .os-mark-link:hover .os-mark {
   filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.7)) drop-shadow(0 0 16px rgb(255 255 255 / 0.4));
+}
+.os-wordmark {
+  width: 112px;
+  height: auto;
+}
+.brand-lockup {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.os-mark-rail {
+  display: none;
 }
 /* The rail size of the mark and the rail buttons live in the "S09 resizable
    sidebar" block (one sidebar DOM, html[data-sidebar='rail']). */
@@ -10336,6 +10357,7 @@ input.ae-o-value-input.ce-g-orow { width: 64px; border: 0; text-align: right; co
 .kg-login-card { display: flex; flex-direction: column; gap: var(--g-space-4); width: 100%; max-width: 380px; }
 .kg-login-brand { display: flex; align-items: center; gap: var(--g-space-2); font-size: var(--g-fs-card); color: var(--g-ink); }
 .kg-login-mark { display: block; width: 28px; height: auto; }
+.kg-login-lockup { width: 320px; }
 :root[data-ui='glados'][data-mode='light'] .kg-login-mark { filter: invert(1); }
 .kg-login-title { margin: 0; font-size: var(--g-fs-title); font-weight: var(--g-fw-light); letter-spacing: -0.015em; line-height: 1.1; color: var(--g-ink); }
 .kg-login-form { display: flex; flex-direction: column; gap: var(--g-space-3); }
@@ -14723,6 +14745,21 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
 :root[data-theme='daylight'] .os-mark-link:hover .os-mark {
   filter: invert(1) drop-shadow(0 1px 1px rgb(0 0 0 / 0.08));
 }
+/* FNDR source artwork is black. Reverse it only on dark grounds; private GladOS filters stay unchanged. */
+:root[data-brand='fndr'] .os-mark,
+:root[data-brand='fndr'] .os-mark-link:hover .os-mark {
+  filter: brightness(0) invert(1) drop-shadow(0 0 2px rgb(255 255 255 / 0.35));
+}
+:root[data-brand='fndr'][data-ground='white'] .os-mark,
+:root[data-brand='fndr'][data-ground='white'] .os-mark-link:hover .os-mark {
+  filter: brightness(0) drop-shadow(0 1px 1px rgb(0 0 0 / 0.08));
+}
+:root[data-brand='fndr'] .brand-lockup {
+  filter: brightness(0) invert(1);
+}
+:root[data-brand='fndr'][data-ground='white'] .brand-lockup {
+  filter: brightness(0);
+}
 :root[data-theme='daylight'] {
   --bh-node-a: #ffffff;
   --bh-node-b: #f4f5f7;
@@ -16581,6 +16618,9 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
 }
 .l-login-head .l-eyebrow {
   margin: 0;
+}
+.l-login-lockup {
+  width: 320px;
 }
 .l-login-title {
   font-size: 32px;

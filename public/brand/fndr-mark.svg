@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="fndr-mark-title">
+  <title id="fndr-mark-title">FNDR monogram</title>
+  <!-- The F derives from the wordmark; the diagonal middle-arm terminal echoes the N. -->
+  <path fill="#000" d="M10 6H56V18H24V27H47L41 39H24V58H10Z"/>
+</svg>

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { EXCLUDE_PREFIX, NEVER_PUBLISH_DIRS, assertPublishable, excluded, publishable } from '@/scripts/publish-rules';
@@ -47,7 +48,7 @@ const ALLOW_LINE = /FounderOS-DEMO|Bennettxai/;
 export const FICTIONAL_NAMES = new Set(['Lumen Desk', 'Northwind Tools', 'Kestrel Systems', 'Orbit Labs', 'Pinion', 'Halyard']);
 
 /** Brand names the product ships under; allowed everywhere (lib/brand.ts constants). */
-const PRODUCT_NAMES = new Set(['GladOS', 'FounderOS', 'GLADOS', 'FOUNDEROS']);
+const PRODUCT_NAMES = new Set(['GladOS', 'FounderOS', 'GLADOS', 'FOUNDEROS', 'FNDR', 'TheFounder', 'THEFOUNDER', 'Founder OS']);
 
 /** Words too generic to scan for even when a venture is named after them. */
 const GENERIC = new Set(['personal', 'work', 'home', 'health', 'family', 'business', 'other', 'default']);
@@ -146,6 +147,18 @@ function readText(rel: string): string | null {
 
 describe('no personal data in published code (G7)', () => {
   const published = publishable(repoFiles());
+
+  it('recognizes every shipped product identity without weakening local-name scanning', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fndr-product-names-'));
+    try {
+      fs.mkdirSync(path.join(root, 'data'));
+      const ventures = ['FNDR', 'TheFounder', 'THEFOUNDER', 'FounderOS', 'Founder OS', 'A Private Venture'].map((label) => ({ label }));
+      fs.writeFileSync(path.join(root, 'data', 'ventures.json'), JSON.stringify(ventures));
+      expect(localRealNames(root)).toEqual(['A Private Venture']);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
 
   it('scans a real file set', () => {
     expect(published.length).toBeGreaterThan(100);

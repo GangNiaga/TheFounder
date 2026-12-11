@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { BRAND } from '@/lib/brand';
+import { BRAND, isClientBrand } from '@/lib/brand';
 import { readEnvLocal } from '@/lib/creds';
 import { LAB_RADAR_SOURCES, LAB_SPEND_LINES, LAB_SPEND_PROVIDERS, providerOf, type LabJobId, type LabRadarSource, type LabRunKind, type LabSourceKind, type LabSpendLine, type LabSpendProvider } from '@/lib/schemas';
 import type { LabStore } from '@/lib/lab/store';
@@ -257,7 +257,7 @@ export function spendView(store: LabStore, now: Date, opts: { dry: boolean; env?
 function scheduleView(store: LabStore, now: Date, ctx: { health: LabHealthResult[]; planner: PlanInputs; sample: boolean; dry: boolean; env: Record<string, string | undefined> }): ScheduleView {
   const sched = store.priors.get('schedule')?.value as { label?: string } | null | undefined;
   const installed = Boolean(sched);
-  const client = BRAND.id === 'founderos';
+  const client = isClientBrand(BRAND.id);
   const heartbeat = ctx.health.find((h) => h.id === 'schedule.heartbeat')!;
   const by = pausedBy(automationDirs(ctx.env), fs.existsSync);
   const tz = ctx.planner.tz;
@@ -339,7 +339,7 @@ export function setupView(store: LabStore, opts: SetupViewOpts = {}): SetupView 
   const gates = predictGates(planner.rates, planner.current, counts, now, gateAdjust(store));
   const focus: SetupSection = isSection(opts.section) ? opts.section : checklist.complete ? 'keys' : 'checklist';
   return {
-    brand: { name: BRAND.name, isClient: BRAND.id === 'founderos' },
+    brand: { name: BRAND.name, isClient: isClientBrand(BRAND.id) },
     mode: { dry, dryLabel: opts.dryLabel ?? null, sample, filming, readOnly: Boolean(opts.readOnly) },
     checklist,
     keys,

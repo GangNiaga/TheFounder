@@ -4,7 +4,7 @@
  * Also checks the 23-file list of 16.3 (AC-02-42 is the `lab-frames.mjs --check` exit code).
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import path, { dirname, join, resolve } from 'node:path';
 import { createElement as h, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, describe, expect, it, vi } from 'vitest';
@@ -73,7 +73,7 @@ describe('AC-02-43 /lab-frames/<state>', () => {
       }
     };
     visit(PAGE);
-    const rel = [...seen].map((f) => f.slice(ROOT.length + 1));
+    const rel = [...seen].map((f) => path.relative(ROOT, f).split(path.sep).join('/'));
     expect(rel).toContain('lib/lab/view/frames.ts');
     for (const f of rel) {
       expect(f, f).not.toMatch(/^(lib\/lab\/store|lib\/db|lib\/data|lib\/lab\/fixtures|app\/lab\/)/);

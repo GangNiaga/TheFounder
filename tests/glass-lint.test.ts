@@ -28,12 +28,13 @@ import {
   keyframeBodies,
   killerUtility,
   lintSource,
+  relPath,
   tsxFiles,
 } from './helpers/glass-lint';
 
 const ROOT = path.join(__dirname, '..');
 const SCAN_DIRS = ['app', 'components', 'founderos'];
-const FILES = tsxFiles(ROOT, SCAN_DIRS).map((abs) => ({ file: path.relative(ROOT, abs), src: fs.readFileSync(abs, 'utf8') }));
+const FILES = tsxFiles(ROOT, SCAN_DIRS).map((abs) => ({ file: relPath(ROOT, abs), src: fs.readFileSync(abs, 'utf8') }));
 const KILLERS = cssKillers();
 const FINDINGS = FILES.flatMap(({ file, src }) => lintSource(file, src, KILLERS));
 const keyOf = (f: { file: string; face: string; why: string }) => `${f.file}: ${f.face} in ${f.why}`;

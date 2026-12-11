@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, posix } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 // SPEC S06 FR-c (T6, T7) and §5 C1/C2: page grounds are painted by html/body
@@ -16,7 +16,7 @@ const DARK_PAPER = ":where(:root[data-mode='dark']) .ae-paper, :where(:root:not(
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(join(root, dir))) {
-    const rel = join(dir, name);
+    const rel = posix.join(dir, name);
     if (statSync(join(root, rel)).isDirectory()) walk(rel, out);
     else if (/\.tsx?$/.test(name)) out.push(rel);
   }
@@ -75,7 +75,7 @@ describe('T6 page grounds: no content-sized ground boxes', () => {
   });
 
   test('no page root hard-codes a background colour', () => {
-    const pages = walk('app').filter((f) => f.endsWith('page.tsx') && !f.startsWith(join('app', 'design')));
+    const pages = walk('app').filter((f) => f.endsWith('page.tsx') && !f.startsWith(posix.join('app', 'design')));
     const offenders = pages.filter((f) => /style=\{\{\s*background:\s*'#|bg-\[#/.test(read(f)));
     expect(offenders.map((f) => relative(root, join(root, f)))).toEqual([]);
   });

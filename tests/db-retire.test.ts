@@ -87,6 +87,7 @@ describe('retireTables (SPEC S12 §5.3)', () => {
 
   test('(c) unwritable retired/: tables kept, one warning each, no throw, the app still opens', () => {
     if (process.getuid?.() === 0) return; // root ignores file modes
+    if (process.platform === 'win32') return; // Windows ACLs are not toggled by chmod modes
     const { dir, file } = tempDb();
     seedLegacy(file, { domains: 2, personas: 1 });
     fs.mkdirSync(path.join(dir, 'retired'));

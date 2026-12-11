@@ -107,9 +107,9 @@ describe('trading model (pages/trading.md §3, §5)', () => {
   });
 
   test('copy names the brand from BRAND, never a literal (AC-15)', () => {
-    const m = tradingModel(blank(), { brandName: 'FounderOS' });
-    expect(m.copy.subtitleEmpty).toContain('FounderOS never places an order');
-    expect(m.copy.autopilotBody).toContain('FounderOS does not place orders itself');
+    const m = tradingModel(blank(), { brandName: 'FNDR' });
+    expect(m.copy.subtitleEmpty).toContain('FNDR never places an order');
+    expect(m.copy.autopilotBody).toContain('FNDR does not place orders itself');
   });
 
   test('helpers: limits validation, signs, compact axis, carried total history', () => {

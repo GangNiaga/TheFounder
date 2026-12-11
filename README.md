@@ -1,15 +1,15 @@
-# FounderOS
+# FNDR
 
 ## Your AI-powered command center for a one-person company
 
-FounderOS brings the moving parts of a small business into one place: clients,
+FNDR brings the moving parts of a small business into one place: clients,
 comms, social growth, finances, knowledge, and a roster of AI-assisted agents.
 You set the direction; your departments and team work from the same operating
 picture.
 
 ## Tech stack
 
-FounderOS is a single Node.js app. There is no separate backend, database
+FNDR is a single Node.js app. There is no separate backend, database
 server, or Docker setup to run.
 
 | Layer | What it uses |
@@ -26,7 +26,7 @@ server, or Docker setup to run.
 
 ### Tools it works with
 
-These are the services FounderOS is built around. Every one is optional: connect
+These are the services FNDR is built around. Every one is optional: connect
 it from **Integrations**, and until you do it shows as not configured.
 
 | Area | Tools |
@@ -83,7 +83,7 @@ full list.
 ### Clone the repo
 
 ```bash
-git clone https://github.com/Bennettxai/FounderOS.git
+git clone https://github.com/GangNiaga/TheFounder.git
 cd FounderOS
 ```
 
@@ -93,13 +93,13 @@ cd FounderOS
 npm ci
 ```
 
-### Start FounderOS
+### Start FNDR
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:4100](http://localhost:4100). On first start, FounderOS
+Open [http://localhost:4100](http://localhost:4100). On first start, FNDR
 opens in demo mode with a fictional company, sample departments, agents, tasks,
 brand deals, social accounts, campaigns, and knowledge. Demo content is built
 under `demo-data/`; it never writes into your `data/` directory.
@@ -115,7 +115,7 @@ under `demo-data/`; it never writes into your `data/` directory.
 - **Keep company context close:** search your knowledge base and connect the
   tools your business already uses.
 
-FounderOS is useful without integrations. Unconfigured connectors stay clearly
+FNDR is useful without integrations. Unconfigured connectors stay clearly
 marked until you add credentials; the app does not pretend they are connected.
 
 ## Connect your tools
@@ -140,14 +140,14 @@ GLADOS_DEFAULT_MODE=real
 
 ## Keep it local or set a password
 
-On first run, FounderOS has no login and binds to `127.0.0.1`, so it is only
+On first run, FNDR has no login and binds to `127.0.0.1`, so it is only
 reachable from your computer. Before accessing it from another device, open
-**Settings → Security** and set an operator password. FounderOS will then
+**Settings → Security** and set an operator password. FNDR will then
 require that password for app pages and API routes.
 
 ## Optional knowledge search
 
-FounderOS can search a local markdown knowledge base with the
+FNDR can search a local markdown knowledge base with the
 [G-Brain CLI](https://github.com/garrytan/gbrain). It installs with
 [Bun](https://bun.sh):
 

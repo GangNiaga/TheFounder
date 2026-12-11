@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { CSS_NO_COMMENTS, splitSelectors } from './theme-css';
-import { allRules, classTokens, faceOf, killerUtility, tsxFiles } from './glass-lint';
+import { allRules, classTokens, faceOf, killerUtility, relPath, tsxFiles } from './glass-lint';
 
 /**
  * Fixed under frost (glass canon, amendment "never frost page-tall containers"). `backdrop-filter`
@@ -151,13 +151,13 @@ export function scanFixedUnderFrost(opts: { root?: string; dirs?: string[]; css?
   const fixedCss = cssSubjects(fixedBody, css);
   const files =
     opts.files ??
-    [...tsxFiles(root, opts.dirs ?? SCAN_DIRS), ...barrelFiles(root, opts.dirs ?? SCAN_DIRS)].map((abs) => ({ file: path.relative(root, abs), src: fs.readFileSync(abs, 'utf8') }));
+    [...tsxFiles(root, opts.dirs ?? SCAN_DIRS), ...barrelFiles(root, opts.dirs ?? SCAN_DIRS)].map((abs) => ({ file: relPath(root, abs), src: fs.readFileSync(abs, 'utf8') }));
   const known = new Set(files.map((f) => f.file));
 
   const resolve = (from: string, spec: string): string | null => {
     let base: string;
     if (spec.startsWith('@/')) base = spec.slice(2);
-    else if (spec.startsWith('.')) base = path.join(path.dirname(from), spec);
+    else if (spec.startsWith('.')) base = path.posix.join(path.posix.dirname(from), spec);
     else return null;
     for (const ext of ['.tsx', '/index.tsx', '.ts', '/index.ts', '']) if (known.has(base + ext)) return base + ext;
     return null;

@@ -3,7 +3,7 @@
  * `doneAt` is the time of the evidence row. Dry, Filming and sample render every step `skipped`:
  * the checklist counts live runs only.
  */
-import { BRAND } from '@/lib/brand';
+import { BRAND, isClientBrand } from '@/lib/brand';
 import type { LabStore } from '@/lib/lab/store';
 import type { LabHealthResult } from '@/lib/lab/setup/health';
 import { apifyConfigured } from '@/lib/connectors/apify';
@@ -70,7 +70,7 @@ export function checklistView(store: LabStore, opts: { health: LabHealthResult[]
   const steps: ChecklistStep[] = defs.map((d) => {
     if (opts.dry) return { id: d.id, required: d.required, title: d.title, detail: `Checklist counts live runs only. This is ${opts.dryLabel ?? 'a dry run'}.`, state: 'skipped', href: d.href, doneAt: null };
     if (d.id === 'scheduled' && !isPrivate) {
-      const detail = BRAND.id === 'founderos' ? 'Schedule your own runs with `npm run lab-sync -- tick` from cron or launchd.' : 'Schedule runs on the private instance only.';
+      const detail = isClientBrand(BRAND.id) ? 'Schedule your own runs with `npm run lab-sync -- tick` from cron or launchd.' : 'Schedule runs on the private instance only.';
       return { id: d.id, required: false, title: d.title, detail, state: 'skipped', href: d.href, doneAt: null };
     }
     if (d.ev.done) return { id: d.id, required: d.required, title: d.title, detail: 'Done.', state: 'done', href: d.href, doneAt: d.ev.at };

@@ -50,6 +50,10 @@ async function authStatus(req: NextRequest): Promise<{ configured: boolean; auth
     const body = (await res.json()) as { configured?: unknown; authed?: unknown };
     const result = { configured: body.configured === true, authed: body.authed === true, at: now };
     if (cache.size >= CACHE_MAX) cache.clear();
+    // Both outcomes are cached per cookie value for the short TTL. Signed-out
+    // navigation is unaffected: logout clears the cookie, so the browser stops
+    // presenting the value the cache is keyed on. A copied cookie keeps working
+    // at most TTL_MS after logout; a true revoke is rotateSession (new secret).
     cache.set(cookie, result);
     return result;
   } catch {
@@ -105,5 +109,5 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   // everything except Next internals and static files
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|agents/|.*\\.(?:png|jpg|jpeg|webp|svg|ico|ttf|woff2?)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|webp|svg|ico|ttf|woff2?)$).*)'],
 };

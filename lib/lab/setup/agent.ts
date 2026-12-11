@@ -13,7 +13,7 @@ import { filmingMode } from '@/lib/paths';
 import { isDry } from '@/lib/lab/dry';
 import { LAB_AGENT_LABEL } from '@/lib/lab/schedule';
 
-/** The PATH scripts/mini-install.sh writes for com.brody.glados. */
+/** The PATH scripts/mini-install.sh writes for the GladOS install. */
 export const AGENT_PATH = (home: string, envPath = '') => `${home}/.local/share/fnm:${home}/.local/bin:${envPath}:/opt/homebrew/bin:/usr/local/bin:/usr/bin`;
 
 /** Why this machine must not install the agent, or null. */

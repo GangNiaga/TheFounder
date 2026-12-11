@@ -5,27 +5,27 @@
    "platforms": [
     {
      "platform": "youtube",
-     "handle": "@founderos",
+     "handle": "@thefounder",
      "followers": 48210
     },
     {
      "platform": "instagram",
-     "handle": "@founderos",
+     "handle": "@thefounder",
      "followers": 31480
     },
     {
      "platform": "twitter",
-     "handle": "@founderos",
+     "handle": "@thefounder",
      "followers": 19260
     },
     {
      "platform": "tiktok",
-     "handle": "@founderos",
+     "handle": "@thefounder",
      "followers": 14930
     },
     {
      "platform": "linkedin",
-     "handle": "founderos",
+     "handle": "thefounder",
      "followers": 8410
     }
    ],
@@ -189,8 +189,8 @@
  "business": {
   "AD_CAMPAIGNS": [
    {
-    "id": "camp-founders",
-    "name": "Founders · cold",
+    "id": "camp-thefounder",
+    "name": "FNDR · cold",
     "objective": "leads",
     "status": "active",
     "platform": "Meta",
@@ -7359,7 +7359,7 @@
     "quarter": "2026-Q4",
     "status": "next",
     "departmentId": "dept-tech",
-    "description": "Reach FOUNDER OS on the host from anywhere, safely.",
+    "description": "Reach FNDR on the host from anywhere, safely.",
     "phaseId": "phase-4"
    },
    {

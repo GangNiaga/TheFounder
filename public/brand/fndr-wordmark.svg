@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 220" role="img" aria-labelledby="fndr-wordmark-title">
+  <title id="fndr-wordmark-title">FNDR wordmark</title>
+  <g fill="#000">
+    <path d="M0 0H160V42H48V92H142V134H48V220H0Z"/>
+    <path d="M200 220V0H248L332 142V0H380V220H332L248 78V220Z"/>
+    <path fill-rule="evenodd" d="M420 0H500C566 0 610 43 610 110S566 220 500 220H420ZM468 42V178H500C541 178 562 153 562 110S541 42 500 42Z"/>
+    <!-- The curved R leg is the wordmark's signature gesture. -->
+    <path fill-rule="evenodd" d="M650 220V0H735C792 0 824 32 824 82C824 113 809 137 783 148C807 158 818 179 826 220H774C769 187 759 168 735 168H702V220ZM702 42V126H733C761 126 776 111 776 84C776 56 761 42 733 42Z"/>
+  </g>
+</svg>

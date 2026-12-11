@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { gateResponse } from '@/lib/gates';
 import { sendSlackMessage } from '@/lib/connectors/slack';
 import { sendEmailReply } from '@/lib/connectors/email';
 import { sendWhatsAppMessage } from '@/lib/connectors/whatsapp-send';
@@ -31,6 +32,9 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
+
+  const gated = gateResponse('GLADOS_WRITES', parsed.data);
+  if (gated) return gated;
 
   if (parsed.data.source === 'slack') {
     const result = await sendSlackMessage(parsed.data.channel, parsed.data.text);

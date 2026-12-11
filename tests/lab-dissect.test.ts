@@ -94,7 +94,7 @@ describe('the reply schema and mapping', () => {
   test('caption-only: beats dropped whatever the model said, transcript confidence 0, noted', () => {
     const { dissection } = toDissection(reply(), 'p1', { modelId: 'm', hasTranscript: false, now: NOW });
     expect(dissection.beats).toEqual([]);
-    expect(dissection.confidences.transcript).toBe(0);
+    expect((dissection.confidences as Record<string, number>).transcript).toBe(0);
     expect(dissection.qualityNotes).toMatch(/^caption-only/);
   });
 });
