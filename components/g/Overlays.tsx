@@ -273,7 +273,7 @@ function DialogPanel({ open, onClose, title, children, confirmLabel, onConfirm, 
 /* ── GPopover ─────────────────────────────────────────────────────────── */
 
 export type PopoverTriggerProps = {
-  ref: RefObject<HTMLButtonElement & HTMLAnchorElement>;
+  ref: RefObject<(HTMLButtonElement & HTMLAnchorElement) | null>;
   onClick: () => void;
   'aria-expanded': boolean;
   'aria-controls': string;
