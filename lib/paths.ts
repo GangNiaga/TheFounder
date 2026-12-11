@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 /**
@@ -55,11 +56,24 @@ export function invalidateModeCache(): void {
   cached = null;
 }
 
+/** True when the directory can be created and written (Vercel's FS is read-only outside /tmp). */
+function writableDir(dir: string): boolean {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Absolute path of the data directory currently in force. */
 export function dataDir(): string {
   const override = process.env.GLADOS_DATA_DIR;
   if (override) return path.isAbsolute(override) ? override : path.join(process.cwd(), override);
-  return path.join(process.cwd(), filmingMode() ? FILMING_DIR : REAL_DIR);
+  const base = path.join(process.cwd(), filmingMode() ? FILMING_DIR : REAL_DIR);
+  if (writableDir(base)) return base;
+  return path.join(fs.realpathSync(os.tmpdir()), filmingMode() ? FILMING_DIR : REAL_DIR);
 }
 
 /** Absolute path to a file or folder inside the current data directory. */
