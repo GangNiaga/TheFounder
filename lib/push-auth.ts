@@ -18,7 +18,7 @@
  * So an unset token never means "open": it means "operator session only".
  */
 import { SESSION_COOKIE, hostnameOf, isLoopbackHost } from '@/lib/auth-gate';
-import { cookieFromHeader, readAuthState, sameSecret } from '@/lib/auth';
+import { cookieFromHeader, isConfigured, sessionIsValid, sameSecret } from '@/lib/auth';
 import { resolveCred } from '@/lib/creds';
 
 export type PushTokenKey = 'TRADING_PUSH_TOKEN' | 'USAGE_PUSH_TOKEN' | 'PLAUD_INGEST_TOKEN';
@@ -57,12 +57,9 @@ export function authorizePush(req: Request, key: PushTokenKey): PushAuth {
     }
     if (originHost !== host) return { ok: false, status: 403, error: 'cross-origin push refused' };
   }
-  const state = readAuthState();
-  if (state.configured) {
-    const cookie = cookieFromHeader(req.headers.get('cookie'), SESSION_COOKIE);
-    if (cookie && state.sessionSecret && sameSecret(cookie, state.sessionSecret)) return { ok: true, via: 'session' };
-    return { ok: false, status: 401, error: `send Authorization: Bearer <${key}>` };
-  }
+  const cookie = cookieFromHeader(req.headers.get('cookie'), SESSION_COOKIE);
+  if (sessionIsValid(cookie)) return { ok: true, via: 'session' };
+  if (isConfigured()) return { ok: false, status: 401, error: `send Authorization: Bearer <${key}>` };
   if (isLoopbackHost(hostnameOf(host))) return { ok: true, via: 'session' };
   return { ok: false, status: 401, error: `send Authorization: Bearer <${key}>` };
 }

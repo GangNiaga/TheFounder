@@ -5,6 +5,7 @@ import path from 'node:path';
 import { TOKEN_PATHS, decideGate, isOpenPath } from '@/lib/auth-gate';
 import { cronEnabled, gateDecision, isConfirmed, writesEnabled } from '@/lib/gates';
 import { authorizePush } from '@/lib/push-auth';
+import { newSessionCookieValue, setPassword } from '@/lib/auth';
 import { invalidateModeCache } from '@/lib/paths';
 
 /** SPEC O7 and AC-13: the write gate, the cron gate, the confirm rule and the push-token auth. */
@@ -86,11 +87,24 @@ describe('push endpoints: the middleware lets exactly these through, the route c
     expect(authorizePush(req({ authorization: 'Bearer anything' }), 'USAGE_PUSH_TOKEN')).toMatchObject({ ok: false, status: 401 });
   });
 
-  test('no token, password set: the session cookie is required', () => {
-    envLocal('GLADOS_PASSWORD_HASH=x\nGLADOS_SESSION_SECRET=sess-secret\n');
+  test('no token, password set: only a genuinely signed session cookie authenticates', () => {
+    setPassword('a fine passphrase');
     expect(authorizePush(req(), 'PLAUD_INGEST_TOKEN')).toMatchObject({ ok: false, status: 401 });
-    expect(authorizePush(req({ cookie: 'glados_session=wrong' }), 'PLAUD_INGEST_TOKEN')).toMatchObject({ ok: false, status: 401 });
-    expect(authorizePush(req({ cookie: 'glados_session=sess-secret' }), 'PLAUD_INGEST_TOKEN')).toEqual({ ok: true, via: 'session' });
+    // A raw secret is not a session cookie: it must be rejected.
+    expect(authorizePush(req({ cookie: 'glados_session=sess-secret' }), 'PLAUD_INGEST_TOKEN')).toMatchObject({ ok: false, status: 401 });
+    // A real signed cookie (`<id>.<hmac>`) authenticates.
+    const cookie = newSessionCookieValue();
+    expect(authorizePush(req({ cookie: `glados_session=${cookie}` }), 'PLAUD_INGEST_TOKEN')).toEqual({ ok: true, via: 'session' });
+    // Tampered signature is rejected (fail-closed).
+    const [id] = cookie.split('.');
+    expect(authorizePush(req({ cookie: `glados_session=${id}.deadbeef` }), 'PLAUD_INGEST_TOKEN')).toMatchObject({ ok: false, status: 401 });
+  });
+
+  test('a valid bearer token still wins over session', () => {
+    envLocal('TRADING_PUSH_TOKEN=s3cret-token\n');
+    setPassword('a fine passphrase');
+    const cookie = newSessionCookieValue();
+    expect(authorizePush(req({ authorization: 'Bearer s3cret-token', cookie: `glados_session=${cookie}` }), 'TRADING_PUSH_TOKEN')).toEqual({ ok: true, via: 'token' });
   });
 
   test('no token, no password: loopback only, and cross-origin writes are refused', () => {
