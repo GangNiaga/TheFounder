@@ -19,7 +19,9 @@ describe('FNDR package, documentation and legal metadata', () => {
     const readme = read('README.md');
     expect(readme).toMatch(/^# FNDR\b/);
     expect(readme).toContain('git clone https://github.com/GangNiaga/TheFounder.git');
-    expect(readme).toContain('cd FounderOS');
+    // `git clone …/TheFounder.git` creates a directory named TheFounder — the
+    // pre-rename `cd FounderOS` told a first-time reader to cd into nothing.
+    expect(readme).toContain('cd TheFounder');
   });
 
   test('agent guidance distinguishes visible FNDR from the compatibility ID', () => {

@@ -84,7 +84,7 @@ full list.
 
 ```bash
 git clone https://github.com/GangNiaga/TheFounder.git
-cd FounderOS
+cd TheFounder
 ```
 
 ### Install dependencies
