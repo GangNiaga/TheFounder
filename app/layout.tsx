@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+import './styles/glass-fallback.css';
 import { Sidebar } from '@/components/Sidebar';
 import { BRAND } from '@/lib/brand';
 import { metadataForBrand } from '@/lib/brand-metadata';
