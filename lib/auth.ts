@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { readEnvLocal, removeEnvLocal, upsertEnvLocal } from '@/lib/creds';
+import { readCredential, removeEnvLocal, upsertEnvLocal } from '@/lib/creds';
 
 /**
  * Operator password + session secret. Both live in `.env.local` on the host,
@@ -11,6 +11,11 @@ import { readEnvLocal, removeEnvLocal, upsertEnvLocal } from '@/lib/creds';
  * `.env.local` is read fresh on every call (lib/creds), so a password set in
  * the UI takes effect without a restart. The session secret rotates whenever
  * the password is set or changed, which signs every other device out.
+ *
+ * On a host that cannot keep a file (Vercel), the same two keys are read from
+ * the environment instead — `readCredential` (lib/creds) decides when the
+ * environment may answer, so a local install is never affected by a stale
+ * boot-loaded copy.
  *
  * Forgot the password: delete the GLADOS_PASSWORD_HASH line from .env.local,
  * restart, and set a new one from the machine the app runs on.
@@ -81,9 +86,12 @@ export function sameSecret(a: string, b: string): boolean {
 export type AuthState = { configured: boolean; passwordHash?: string; sessionSecret?: string };
 
 export function readAuthState(): AuthState {
-  const env = readEnvLocal();
-  const passwordHash = env[PASSWORD_HASH_KEY]?.trim() || undefined;
-  const sessionSecret = env[SESSION_SECRET_KEY]?.trim() || undefined;
+  // The operator's file first, the platform environment second (lib/creds
+  // decides when the environment may answer — on an ephemeral host such as
+  // Vercel the file cannot exist, so GLADOS_PASSWORD_HASH /
+  // GLADOS_SESSION_SECRET set as env vars are what protect the install).
+  const passwordHash = readCredential(PASSWORD_HASH_KEY);
+  const sessionSecret = readCredential(SESSION_SECRET_KEY);
   return { configured: Boolean(passwordHash && sessionSecret), passwordHash, sessionSecret };
 }
 
@@ -125,7 +133,12 @@ function newSecret(): string {
  *  the caller's cookie so this device stays signed in. */
 export function setPassword(password: string): string {
   const secret = newSecret();
-  upsertEnvLocal({ [PASSWORD_HASH_KEY]: hashPassword(password), [SESSION_SECRET_KEY]: secret });
+  const hash = hashPassword(password);
+  upsertEnvLocal({ [PASSWORD_HASH_KEY]: hash, [SESSION_SECRET_KEY]: secret });
+  // Keep the running process in step with the file: Next loads .env.local into
+  // process.env at boot, so without this the old values linger in memory.
+  process.env[PASSWORD_HASH_KEY] = hash;
+  process.env[SESSION_SECRET_KEY] = secret;
   return secret;
 }
 
@@ -133,11 +146,16 @@ export function setPassword(password: string): string {
 export function rotateSession(): string {
   const secret = newSecret();
   upsertEnvLocal({ [SESSION_SECRET_KEY]: secret });
+  process.env[SESSION_SECRET_KEY] = secret;
   return secret;
 }
 
 export function removePassword(): void {
   removeEnvLocal([PASSWORD_HASH_KEY, SESSION_SECRET_KEY]);
+  // Clear the in-process copies too, or the environment fallback in
+  // readAuthState would resurrect the password that was just deleted.
+  delete process.env[PASSWORD_HASH_KEY];
+  delete process.env[SESSION_SECRET_KEY];
 }
 
 export function sessionCookieOptions(secure?: boolean) {

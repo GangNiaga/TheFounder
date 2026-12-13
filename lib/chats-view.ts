@@ -115,7 +115,6 @@ function modeFor(db: Db, url: string): { mode: FoMode; recent: AgentMessage[] } 
 export function buildThread(db: Db, agentId: string, url: string, opts: { before?: string | null; limit?: number } = {}): (ChatThreadView & { mode: FoMode; sample: boolean }) | null {
   const agents = roster(db);
   const agent = agents.find((a) => a.id === agentId);
-  if (!agent && agentId !== WIZARD_ID) return null;
   const { mode, recent } = modeFor(db, url);
   const src = source(mode, recent);
   const avatar = agentAvatars().get(agentId) ?? null;
@@ -134,11 +133,18 @@ export function buildThread(db: Db, agentId: string, url: string, opts: { before
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       .map((m) => toMsg(m));
   }
+  // A thread can exist for an agent the DB roster does not list: the chat API
+  // writes under the code roster (lib/agents/real.ts) while a demo roster may
+  // use other ids. The rail already shows such a thread (chatThreads falls
+  // back to the raw id), so the endpoint has to open it too — otherwise the
+  // rail promises a thread the API 404s. No messages and no roster row → the
+  // agent is genuinely unknown.
+  if (!agent && agentId !== WIZARD_ID && all.length === 0) return null;
   const page = threadPage(all, opts);
   return {
     agentId,
-    name: agentId === WIZARD_ID ? 'Wizard' : agent!.name,
-    role: agentId === WIZARD_ID ? 'Your conductor' : (agent!.description ?? ''),
+    name: agentId === WIZARD_ID ? 'Wizard' : (agent?.name ?? agentId),
+    role: agentId === WIZARD_ID ? 'Your conductor' : (agent?.description ?? ''),
     avatar,
     messages: page.messages,
     hasMore: page.hasMore,
@@ -154,6 +160,11 @@ const strip = (t: ReturnType<typeof buildThread>): ChatThreadView | null => {
   const { mode: _m, sample: _s, ...view } = t;
   return view;
 };
+
+/** Every agent id the page can open: the DB roster plus every agent that has a thread. */
+function knownAgentIds(agents: RosterAgent[], threads: ChatThread[]): Set<string> {
+  return new Set([...agents.map((a) => a.id), ...threads.map((t) => t.agentId)]);
+}
 
 /** The rail, the roster, the model state and the first open thread. */
 export async function buildChatsView(db: Db, url: string, opts: { agent?: string | null; now?: number } = {}): Promise<ChatsView> {
@@ -178,7 +189,7 @@ export async function buildChatsView(db: Db, url: string, opts: { agent?: string
   const llm = await llmStatus(); // reads the key only; no request
   const configured = llm.state === 'connected';
   const sample = mode !== 'live';
-  const wanted = opts.agent && (opts.agent === WIZARD_ID || agents.some((a) => a.id === opts.agent)) ? opts.agent : WIZARD_ID;
+  const wanted = opts.agent && (opts.agent === WIZARD_ID || knownAgentIds(agents, threads).has(opts.agent)) ? opts.agent : WIZARD_ID;
   return {
     now: opts.now ?? Date.now(),
     mode,

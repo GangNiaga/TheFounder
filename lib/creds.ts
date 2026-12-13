@@ -73,6 +73,33 @@ export function readEnvLocal(): Record<string, string> {
   return readEnvFileSafe(envLocalPath());
 }
 
+/**
+ * A credential that may live in the operator's `.env.local` OR in the platform
+ * environment (Vercel, Docker, systemd).
+ *
+ * Rules, in order:
+ *   1. the file wins — it is what booted the process and the UI writes it live;
+ *   2. an explicit override (`GLADOS_ENV_LOCAL`) or an existing file means the
+ *      file IS the credential store, so a missing key means "not set". This
+ *      keeps a boot-loaded copy of the file (Next loads `.env.local` into
+ *      `process.env`) from resurrecting a password the operator just deleted;
+ *   3. only when there is no operator file at all (an ephemeral host, where
+ *      the filesystem cannot keep `.env.local`) does the environment answer.
+ */
+export function readCredential(
+  key: string,
+  opts: { filePath?: string; env?: Record<string, string | undefined>; fileOnly?: boolean } = {},
+): string | undefined {
+  const env = opts.env ?? process.env;
+  const filePath = opts.filePath ?? envLocalPath();
+  const fileOnly = opts.fileOnly ?? Boolean(env.GLADOS_ENV_LOCAL);
+  const fromFile = readEnvFileSafe(filePath)[key]?.trim();
+  if (fromFile) return fromFile;
+  if (fileOnly) return undefined;
+  if (fs.existsSync(filePath)) return undefined;
+  return env[key]?.trim() || undefined;
+}
+
 /* ---- durable, serialised, atomic writes to .env.local --------------------
  * Three hazards, all fixed here rather than at each caller:
  *
