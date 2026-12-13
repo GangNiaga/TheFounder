@@ -19,7 +19,7 @@ import { SIDEBAR_INIT_SCRIPT } from '@/lib/sidebar';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ShellColumn, ShellOnly } from '@/components/ShellGate';
 import { NavProgress } from '@/components/NavProgress';
-import { Suspense } from 'react';
+import { Suspense, cache } from 'react';
 import { LegacySlab } from '@/components/legacy/LegacySlab';
 
 // Console two-voice type system (2026-08-20, docs/DESIGN-CONSOLE.md): Geist
@@ -70,6 +70,25 @@ function buildCommands(off: string[]): Command[] {
   return [...viewCommands().filter((c) => !c.href || !off.includes(c.href)), ...ACTION_COMMANDS, ...EXTERNAL_COMMANDS, ...agents, ...tools];
 }
 
+/**
+ * buildCommands opens SQLite (db.tools / db.agents). `off` is a fresh array on
+ * every render, so React's cache cannot key on it — the joined string is the key.
+ * One request therefore builds the palette once, even when the layout renders
+ * more than once (parallel routes, a refresh pass).
+ *
+ * It still runs on bare routes (/login, where ShellOnly renders nothing): a
+ * Server Component cannot read the pathname (Next intentionally withholds it —
+ * node_modules/next/dist/docs/app/api-reference/functions/use-pathname.md) and
+ * JSX children of a client component are rendered on the server regardless of
+ * what that component returns, so ShellOnly dropping the subtree does not skip
+ * the tree. A true skip needs a middleware-set pathname header or the palette
+ * loading its own data; both are outside this file.
+ */
+const COMMAND_KEY_SEP = '\u0000';
+const commandsFor = cache((offKey: string): Command[] =>
+  buildCommands(offKey ? offKey.split(COMMAND_KEY_SEP) : []),
+);
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const appearance = await getAppearance();
   // The shell renders its GladOS look from the first byte when the cookie says
@@ -90,7 +109,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         {/* Re-applies this browser's theme and mode after a refresh rewrites <html> (components/AppearanceSync.tsx). */}
-        <AppearanceSync server={Object.values(htmlAttributes(await getAppearance())).join(' ')} />
+        <AppearanceSync server={Object.values(htmlAttributes(appearance)).join(' ')} />
         {/* One toast stack for the whole app (SPEC X2): any client component calls useToast(). */}
         <ToastProvider>
           {/* Bare routes (/login, lib/bare-routes.ts) render without the shell:
@@ -123,7 +142,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </main>
           </ShellColumn>
           <ShellOnly>
-            <CommandPalette commands={buildCommands(off)} ui={ui} off={off} />
+            <CommandPalette commands={commandsFor(off.join(COMMAND_KEY_SEP))} ui={ui} off={off} />
             {/* Notion-style agent dock — the Wizard, aware of the current screen */}
             <ConductorPanel ui={ui} />
           </ShellOnly>

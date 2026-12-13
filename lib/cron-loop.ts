@@ -1,25 +1,35 @@
 import { SESSION_COOKIE } from '@/lib/auth-gate';
+import { isConfigured, newSessionCookieValue } from '@/lib/auth';
 
 /**
  * The 60-second cron tick, ported from the 2026-10-06 parts bin.
  * instrumentation.ts imports this only on the node runtime, and only when
  * GLADOS_CRON=1 at boot; the tick route checks the switch again on every call.
- * This file must stay free of node: imports (no lib/creds, no fs): Next
- * compiles instrumentation for the edge bundle too.
  *
  * It POSTs /api/cron/tick over loopback rather than importing the runner, so
- * jobs run in the same module graph as every other route (one db handle). With
- * an operator password the middleware wants the session cookie, whose value is
- * GLADOS_SESSION_SECRET (loaded from .env.local at boot): a password set after
- * boot needs one restart before the tick authenticates (it logs the 401).
+ * jobs run in the same module graph as every other route (one db handle).
+ *
+ * With an operator password set, the middleware wants a session cookie — a
+ * real one, `<id>.<hmac(id, secret)>`, not the secret itself (lib/auth.ts
+ * sessionIsValid rejects a bare secret: it has no dot). So the header is minted
+ * with newSessionCookieValue(), which signs a fresh id with the secret read
+ * fresh from .env.local. That also fixes "a password set after boot": the tick
+ * picks the new secret up on the next tick instead of needing a restart.
+ *
+ * node:crypto arrives transitively via lib/auth. instrumentation.ts imports
+ * this module inside its `NEXT_RUNTIME === 'nodejs'` branch, which the bundler
+ * dead-code-eliminates for the edge compilation, so the edge bundle never
+ * traces it (the same reason the demo/warm imports there are dynamic).
  */
 export function cronBootEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return env.GLADOS_CRON === '1';
 }
 
-export function tickHeaders(env: Record<string, string | undefined> = process.env): Record<string, string> {
-  const secret = (env.GLADOS_SESSION_SECRET || '').trim();
-  return secret ? { cookie: `${SESSION_COOKIE}=${secret}` } : {};
+/** Cookie header for the self-tick: `{}` on an open (no-password) install,
+ *  which the gate allows from loopback anyway; a signed session otherwise. */
+export function tickHeaders(): Record<string, string> {
+  if (!isConfigured()) return {};
+  return { cookie: `${SESSION_COOKIE}=${encodeURIComponent(newSessionCookieValue())}` };
 }
 
 let started = false;
@@ -37,7 +47,7 @@ export function startCronLoop(): void {
     try {
       const res = await fetch(url, { method: 'POST', headers: tickHeaders() });
       if (!res.ok) {
-        console.warn(`[cron] tick answered ${res.status}${res.status === 401 ? ' (password set since boot: restart to pick up the session secret)' : ''}`);
+        console.warn(`[cron] tick answered ${res.status}${res.status === 401 ? ' (no valid operator session: is a password set in Setup → Security?)' : ''}`);
         return;
       }
       const body = (await res.json()) as { ran?: { cronId: string; ok: boolean; summary: string }[] };

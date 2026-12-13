@@ -162,12 +162,35 @@ function trustProxy(): boolean {
   return process.env.GLADOS_TRUST_PROXY === '1';
 }
 
-export function clientKey(req: Request): string {
+/** Which credential surface a request is guessing against. Every throttle
+ *  bucket is namespaced by this, so a flood on /api/auth/login cannot exhaust
+ *  the budget for /api/auth/password (or vice versa). Derived from the request
+ *  itself, so every caller gets the separation without changing its code. */
+function throttleScope(req: Request): string {
+  try {
+    const { pathname } = new URL(req.url);
+    return pathname.startsWith('/api/') ? pathname : '/api';
+  } catch {
+    return '/api';
+  }
+}
+
+/**
+ * Throttle bucket for a client: `<route>|<client>`.
+ *
+ * The client half is the real source when GLADOS_TRUST_PROXY=1 forwards an
+ * X-Forwarded-For, otherwise the literal 'local' (a plain `next start` route
+ * does not expose the socket address). The route half is what keeps one global
+ * bucket from covering both sign-in and password recovery: eight bad logins
+ * lock the login route only, and an operator can still change the password.
+ */
+export function clientKey(req: Request, purpose?: string): string {
+  let who = 'local';
   if (trustProxy()) {
     const xff = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-    if (xff) return xff;
+    if (xff) who = xff;
   }
-  return 'local';
+  return `${purpose ?? throttleScope(req)}|${who}`;
 }
 
 export function throttled(key: string, now = Date.now()): boolean {

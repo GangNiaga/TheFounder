@@ -18,7 +18,7 @@
     "lab-agent": "tsx scripts/lab-agent.ts",
     "lab-e2e": "tsx scripts/lab-e2e-dry.ts",
     "lint": "eslint app components lib",
-    "lint:ci": "eslint app components lib --max-warnings 700"
+    "lint:ci": "eslint app components lib --max-warnings 693"
   },
   "dependencies": {
     "@miosa/sdk": "^3.2.5",

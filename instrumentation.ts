@@ -1,5 +1,6 @@
 /**
- * Next.js boot hook (experimental.instrumentationHook in next.config.mjs), Node.js runtime only.
+ * Next.js boot hook (the instrumentation.ts convention — no config flag: `experimental.instrumentationHook`
+ * was removed in Next 15 and does not exist in Next 16, so next.config.mjs needs nothing for this file).
  * The imports are dynamic and behind the runtime check because this file is also compiled for the
  * edge runtime, which must never trace node:fs or sqlite.
  *

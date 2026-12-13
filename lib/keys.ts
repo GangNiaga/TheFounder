@@ -2,10 +2,14 @@
  * API key management for the Connections board. Keys live in .env.local
  * (gitignored) — this module lists slot status with MASKED values and
  * writes updates. Raw secret values never leave the server.
+ *
+ * There is ONE writer for .env.local: lib/creds.ts (atomic temp+rename, one
+ * path resolver, one validation policy). It is re-exported here so existing
+ * `import { upsertEnvLocal } from '@/lib/keys'` call sites keep working.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { runtimeEnv } from '@/lib/creds';
+import { runtimeEnv, upsertEnvLocal } from '@/lib/creds';
+
+export { upsertEnvLocal };
 
 export type KeySlot = { envVar: string; label: string; group: string; hint?: string };
 
@@ -56,39 +60,4 @@ export function listKeyStatuses(env: Record<string, string | undefined> = runtim
     const value = env[slot.envVar] ?? '';
     return { ...slot, present: value.length > 0, masked: maskSecret(value) };
   });
-}
-
-const ENV_NAME_RE = /^[A-Z_][A-Z0-9_]*$/;
-
-/** Update or append KEY=value in an env file, preserving everything else. */
-export function upsertEnvLocal(filePath: string, key: string, value: string): void {
-  if (!ENV_NAME_RE.test(key)) throw new Error(`invalid env var name: ${key}`);
-  if (/[\n\r]/.test(value)) throw new Error('value must be a single line');
-
-  let lines: string[] = [];
-  try {
-    lines = fs.readFileSync(filePath, 'utf8').split('\n');
-  } catch {
-    // file does not exist yet — start fresh
-  }
-
-  const prefix = `${key}=`;
-  let replaced = false;
-  const next = lines.map((line) => {
-    if (!replaced && line.trim().startsWith(prefix)) {
-      replaced = true;
-      return `${key}=${value}`;
-    }
-    return line;
-  });
-
-  if (!replaced) {
-    while (next.length > 0 && next[next.length - 1].trim() === '') next.pop();
-    next.push(`${key}=${value}`);
-  }
-
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  // tighten any pre-existing file before overwriting, then write owner-only
-  try { fs.chmodSync(filePath, 0o600); } catch { /* file did not exist yet */ }
-  fs.writeFileSync(filePath, `${next.join('\n')}\n`, { mode: 0o600 });
 }

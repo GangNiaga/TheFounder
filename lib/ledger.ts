@@ -1,5 +1,4 @@
 import Database from 'better-sqlite3';
-import path from 'node:path';
 import type { LedgerRow } from '@/lib/statements';
 import { dataPath } from '@/lib/paths';
 

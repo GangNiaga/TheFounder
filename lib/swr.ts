@@ -56,10 +56,36 @@ export function keyTag(secret: string): string {
 
 type Entry = { at: number; value?: unknown; has: boolean; pending?: Promise<unknown> };
 
+/** Hard bounds on the memo, so a credential rotation (which changes keyTag()
+ *  and therefore every key) cannot grow it forever. */
+const MAX_ENTRIES = 500;
+/** An entry older than this is dropped even if nothing else needs room: it is
+ *  past every TTL in this file, so it can only ever be re-fetched. */
+const HARD_TTL_MS = 24 * 60 * MIN;
+
 const g = globalThis as typeof globalThis & { __gladosSwr?: Map<string, Entry> };
 const store: Map<string, Entry> = (g.__gladosSwr ??= new Map());
 /** Bumped by invalidateSwr: a call that started before an invalidation never lands in the cache. */
 let generation = 0;
+
+/** Evict expired entries, then the oldest ones until the map is back in budget.
+ *  In-flight entries are kept: their promise owns the slot until it settles. */
+function pruneStore(now: number): void {
+  for (const [key, entry] of store) {
+    if (!entry.pending && now - entry.at >= HARD_TTL_MS) store.delete(key);
+  }
+  while (store.size >= MAX_ENTRIES) {
+    const oldest = store.keys().next();
+    if (oldest.done) return;
+    if (store.get(oldest.value)?.pending) return; // everything left is in flight
+    store.delete(oldest.value);
+  }
+}
+
+/** Size of the memo. For tests and diagnostics only. */
+export function swrStoreSize(): number {
+  return store.size;
+}
 
 /** Off under vitest, so every test sees a real call unless it opts in with `force`. */
 const disabled = () => process.env.VITEST === 'true' || process.env.GLADOS_SWR === '0';
@@ -67,6 +93,7 @@ const disabled = () => process.env.VITEST === 'true' || process.env.GLADOS_SWR =
 export async function swr<T>(key: string, opts: { freshMs: number; maxStaleMs: number; force?: boolean }, load: () => Promise<T>): Promise<T> {
   if (disabled() && !opts.force) return load();
   const now = Date.now();
+  pruneStore(now);
   const e = store.get(key);
   const refresh = (): Promise<T> => {
     const cur = store.get(key);
@@ -111,4 +138,5 @@ export function lastSwr<T>(key: string): T | undefined {
 export function invalidateSwr(prefix = ''): void {
   generation++;
   for (const k of [...store.keys()]) if (k.startsWith(prefix)) store.delete(k);
+  pruneStore(Date.now());
 }

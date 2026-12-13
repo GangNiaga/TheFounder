@@ -7,9 +7,9 @@ import type { BrandDealsSnapshot, Deal } from '@/lib/brand-deals';
 /**
  * The Brand Deals board's state and actions (glados-ui SPEC S02 FR-B1, FR-B5,
  * FR-B7): the 30 s poll and its freshness pill, the stage, slash-token, text
- * and chain-depth filters, and the drawer's POST actions. The GladOS tree
- * (DealBoardG) renders from it; the Classic DealBoard keeps its own copy of
- * the same logic so its markup stays byte-for-byte (AC00.18).
+ * and chain-depth filters, and the drawer's POST actions. Both trees render
+ * from it — the GladOS tree (DealBoardG) and the Classic DealBoard — so the
+ * poll, the filters and the drawer actions can never drift apart.
  */
 
 export const SLASH_TOKENS: Record<string, DealFilter> = {

@@ -72,13 +72,19 @@ describe('H5: the approval bot link exists only when BDPILOT_BOT_URL is a real U
 
 describe('H6 to H8: brand deals poll status, missing daemon, dollar bars', () => {
   const board = read('components/brand-deals/DealBoard.tsx');
+  // The poll state machine lives in the shared hook; DealBoard only renders it.
+  // Both files are scanned so the honesty invariant survives the M-9 dedup.
+  const hook = read('components/brand-deals/use-deal-board.ts');
 
   test('H6: no static "live · refreshes" claim; the pill reads pollStatus', () => {
     expect(board).not.toContain('live · refreshes 30s');
-    expect(board).toContain('pollStatus(lastOkAt, now, lastError)');
+    expect(hook).toContain('pollStatus(lastOkAt, now, lastError)');
     // a non-200 poll counts as a failure, not a silent keep
-    expect(board).toMatch(/if \(!r\.ok\) throw/);
-    expect(board).toContain('setLastError(true)');
+    expect(hook).toMatch(/if \(!r\.ok\) throw/);
+    expect(hook).toContain('setLastError(true)');
+    // the board must consume the hook's derived poll object, not a static string
+    expect(board).toContain('poll,');
+    expect(board).toMatch(/data-poll-status=\{poll\.tone\}/);
   });
 
   test('H7: bdpilot not reporting renders the unconfigured state with a SetupLink', () => {

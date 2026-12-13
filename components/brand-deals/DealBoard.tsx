@@ -9,7 +9,7 @@
  * insight card. Read-only: the send gate stays the operator's Telegram tap.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Search, Sparkles, MessagesSquare, Send, RefreshCw, Lightbulb, ExternalLink } from 'lucide-react';
 import { Badge, Label } from '@/components/terminal';
 import { PipelineChart, useCountUp, CARET_ANIMATION, type PipelineStage } from '@/components/PipelineChart';
@@ -17,8 +17,9 @@ import { SetupLink } from '@/components/SetupLink';
 import { Layer } from '@/components/g/Overlays';
 import { pushEscape } from '@/lib/escape-stack';
 import { formatUsdCompact } from '@/lib/format-number';
-import { chainDepthColumns, pollStatus, stageBars, type DealFilter } from '@/lib/brand-deals-view';
+import { chainDepthColumns, stageBars, type DealFilter } from '@/lib/brand-deals-view';
 import type { BrandDealsSnapshot, Deal, DealEvent, DealOutcome } from '@/lib/brand-deals';
+import { parseDealQuery, useDealBoard } from './use-deal-board';
 
 function fmtUsd(n: number): string {
   return `$${Math.round(n).toLocaleString('en-US')}`;
@@ -313,61 +314,36 @@ const FILTER_TO_STAGE_IDX: Record<Filter, number> = {
 };
 
 export function DealBoard({ initial, botUrl = null }: { initial: BrandDealsSnapshot; botUrl?: string | null }) {
-  const [snap, setSnap] = useState(initial);
-  // Poll status (H6): the pill reads the last successful poll, never a static
-  // "live". lastOkAt starts on mount (the server just rendered `initial`), so
-  // server and client markup agree.
-  const [lastOkAt, setLastOkAt] = useState<number | null>(null);
-  const [lastError, setLastError] = useState(false);
-  const [now, setNow] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const [stageFilter, setStageFilter] = useState<Filter>('all');
-  const [busy, setBusy] = useState<string | null>(null);
+  // The 30 s poll and its freshness pill, the stage / slash-token / text
+  // filters, the derived list and the drawer's POST actions all come from the
+  // shared hook. This tree renders different markup, not different logic.
+  const {
+    snap,
+    poll,
+    refresh,
+    act,
+    loadDraft,
+    busy,
+    notice,
+    setNotice,
+    query,
+    setQuery,
+    stageFilter,
+    setStageFilter,
+    filtered,
+    selected,
+    selectedId,
+    setSelectedId,
+  } = useDealBoard(initial);
+
+  // Classic-only drawer state: the two-step send arm, the draft editor and the
+  // quote field, none of which the hook owns.
   const [armedSend, setArmedSend] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [draftText, setDraftText] = useState<string | null>(null);
   const [quoteInput, setQuoteInput] = useState('');
-  const pending = useRef(false);
 
-  const refresh = useCallback(async () => {
-    if (pending.current) return;
-    pending.current = true;
-    try {
-      const r = await fetch('/api/brand-deals');
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      setSnap(await r.json());
-      setLastOkAt(Date.now());
-      setLastError(false);
-    } catch {
-      // keep the last good snapshot, but say the update failed
-      setLastError(true);
-    } finally {
-      pending.current = false;
-    }
-  }, []);
-
-  /** POST an action; adopt the fresh snapshot the API returns. */
-  const act = useCallback(async (key: string, url: string, payload: unknown): Promise<boolean> => {
-    setBusy(key);
-    setNotice(null);
-    try {
-      const r = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const body = await r.json();
-      if (body.snapshot) setSnap(body.snapshot);
-      if (!body.ok) setNotice(body.error ?? 'action failed');
-      return Boolean(body.ok);
-    } catch (e) {
-      setNotice(String(e));
-      return false;
-    } finally {
-      setBusy(null);
-    }
-  }, []);
+  // The leading slash token, for the chip in the search field.
+  const { token: slashToken } = parseDealQuery(query);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -375,22 +351,7 @@ export function DealBoard({ initial, botUrl = null }: { initial: BrandDealsSnaps
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  useEffect(() => {
-    const t = setInterval(refresh, 30_000);
-    return () => clearInterval(t);
-  }, [refresh]);
-
-  // One-second clock for the "Updated n s ago" pill.
-  useEffect(() => {
-    const start = Date.now();
-    setLastOkAt((v) => v ?? start);
-    setNow(start);
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const poll = pollStatus(lastOkAt, now, lastError);
+  }, [setSelectedId]);
 
   // Reset the per-deal editors when the drawer target changes.
   useEffect(() => {
@@ -403,40 +364,9 @@ export function DealBoard({ initial, botUrl = null }: { initial: BrandDealsSnaps
   }, [selectedId]);
 
   const { counts, volume } = snap;
-  const approval = snap.deals.filter((d) => d.stage === 'approval');
-  const selected = snap.deals.find((d) => d.id === selectedId) ?? null;
   const uniqueDeals = snap.deals.filter((d) => d.tag === 'UNIQUE');
   const totalMsgs = snap.deals.reduce((n, d) => n + d.chainLen, 0);
   const sentToday = snap.events.filter((e) => e.kind === 'sent').length;
-
-  const slashToken = query.trim().startsWith('/') ? query.trim().split(/\s+/)[0] : null;
-  const textQuery = (slashToken ? query.trim().slice(slashToken.length) : query).trim().toLowerCase();
-  const matchesFilter = (d: Deal, f: Filter): boolean => {
-    if (f === 'all') return true;
-    if (f === 'unique') return d.tag === 'UNIQUE';
-    if (f === 'won' || f === 'lost') return d.outcome === f;
-    if (f === 'closed') return d.stage === 'closed';
-    return d.stage === f;
-  };
-  const tokenFilter: Filter | null =
-    slashToken === '/unique'
-      ? 'unique'
-      : slashToken === '/approval'
-        ? 'approval'
-        : slashToken === '/won'
-          ? 'won'
-          : slashToken === '/lost'
-            ? 'lost'
-            : null;
-  const filtered = snap.deals.filter((d) => {
-    if (!matchesFilter(d, stageFilter)) return false;
-    if (tokenFilter && !matchesFilter(d, tokenFilter)) return false;
-    if (textQuery) {
-      const hay = `${d.brand} ${d.email} ${d.subject} ${d.tagReason} ${d.summary ?? ''}`.toLowerCase();
-      if (!hay.includes(textQuery)) return false;
-    }
-    return true;
-  });
 
   // One source for the four columns (lib/brand-deals-view.ts). Bars are sized
   // by dollars, the count is the secondary figure (H8, Q-REV-1).
@@ -892,18 +822,8 @@ export function DealBoard({ initial, botUrl = null }: { initial: BrandDealsSnaps
                     {draftText === null && (
                       <button
                         onClick={async () => {
-                          setBusy('draft-load');
-                          setNotice(null);
-                          try {
-                            const r = await fetch(`/api/brand-deals/draft?id=${selected.id}`);
-                            const b = await r.json();
-                            if (b.ok) setDraftText(b.draft.body);
-                            else setNotice(b.error || 'could not load the draft');
-                          } catch (e) {
-                            setNotice(String(e));
-                          } finally {
-                            setBusy(null);
-                          }
+                          const body = await loadDraft(selected.id);
+                          if (body !== null) setDraftText(body);
                         }}
                         disabled={busy != null}
                         className={BTN_GHOST}

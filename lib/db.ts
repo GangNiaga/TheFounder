@@ -1447,6 +1447,22 @@ function rowToAgent(row: AgentRow): Agent {
 export function openDb(path: string) {
   const db = new Database(path);
   db.pragma('journal_mode = WAL');
+  // Concurrency and referential integrity, stated rather than inherited.
+  //
+  // better-sqlite3 11.x already opens every connection with both of these
+  // (verified against the installed build: `PRAGMA foreign_keys` = 1 and
+  // `PRAGMA busy_timeout` = 5000), so this is belt-and-braces — a driver swap or
+  // a custom `new Database()` option must not silently take them away. Without
+  // busy_timeout two writers (the cron tick and a route handler) turn SQLITE_BUSY
+  // into a 500 instead of waiting; without foreign_keys every `REFERENCES` clause
+  // in DDL/LAB_DDL is decorative and a deleted department leaves orphaned agents.
+  //
+  // Enabling FKs is safe on the shipped data: `PRAGMA foreign_key_check` on
+  // data/glados.db and demo-data/glados.db returns no violations (probed
+  // 2026-12-13: 76 tables, 5 FK constraints, 0 orphan rows), and lib/seed.ts
+  // inserts departments before agents, so a re-seed cannot strand a child.
+  db.pragma('busy_timeout = 5000');
+  db.pragma('foreign_keys = ON');
   db.exec(DDL);
   db.exec(LAB_DDL); // Content Lab (additive)
   migrateLabV2(db); // Content Lab v2 columns (idempotent, 08.11.2)

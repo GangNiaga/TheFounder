@@ -77,29 +77,33 @@ export default async function FinancesPage(route: { searchParams?: Promise<{ sam
   const incomeMtd = totalIncome(accounts);
   // Expenses from the uploaded statement ledger when present; the scripted
   // demo set in Filming; otherwise nothing (H9: never sample rows as real).
+  //
+  // Opened once, closed in a `finally`: every throw path between open and close
+  // used to leak a better-sqlite3 handle (an fd) per request. A read that fails
+  // is not rendered as "no expenses" any more — an unreadable ledger is a real
+  // failure, so it propagates and the page shows an error instead of inventing a
+  // zero (AGENTS.md: honest or absent).
   let ledgerSpend: { category: string; total: number }[] = [];
   let ledgerMonth: string | null = null;
   let spendRows: LedgerRow[] = [];
+  const ledger = openLedger();
   try {
-    const ledger = openLedger();
     ledgerSpend = ledger.monthly();
     ledgerMonth = ledger.latestMonth();
     spendRows = ledger.spendRows();
+  } finally {
     ledger.close();
-  } catch {
-    ledgerSpend = [];
   }
   // Per-business income from uploaded bank statements (Acme, General Ops…).
   let bankSeries: ReturnType<typeof businessSeries> = [];
   if (filming) {
     bankSeries = demoBusinessSeries();
   } else {
+    const bank = openBankStore();
     try {
-      const bank = openBankStore();
       bankSeries = businessSeries(bank.all());
+    } finally {
       bank.close();
-    } catch {
-      bankSeries = [];
     }
   }
   // "2026-06" → "Jun 2026" for an honest period label on the uploaded figures.

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { BrandLockup } from '@/components/BrandLockup';
+import { safeNextPath } from '@/lib/auth-gate';
 
 /** The sign-in form itself. Only ever rendered when a password actually
     exists — app/login/page.tsx redirects away when one does not. */
@@ -30,7 +31,10 @@ export function useLogin() {
         body: JSON.stringify({ password }),
       });
       if (res.ok) {
-        router.replace(params.get('next') || '/');
+        // ?next= is attacker-supplied: only a site-relative path can be
+        // followed, so `//evil.example` or `https://evil.example` after a
+        // successful sign-in falls back to the console root (M-5 open redirect).
+        router.replace(safeNextPath(params.get('next')));
         router.refresh();
         return;
       }

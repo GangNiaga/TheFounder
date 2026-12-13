@@ -28,12 +28,33 @@ export const OPEN_PATHS = ['/login', '/api/auth/login', '/api/auth/check', '/man
  *  PATCH refuses the token and takes the operator session only. */
 export const TOKEN_PATHS = ['/api/trading/snapshot', '/api/trading/limits', '/api/usage/push', '/api/plaud/ingest'] as const;
 
+/** Webhook routes, EXACTLY. A shared-secret webhook is the one thing that must
+ *  work without a session, and a prefix rule (`startsWith('/api/webhooks/')`)
+ *  would also open every path a router could normalise underneath it
+ *  (`/api/webhooks/x/../keys`). New webhook → add its exact path here and in
+ *  tests/auth-gate.test.ts. */
+export const WEBHOOK_PATHS = ['/api/webhooks/manychat'] as const;
+
 export function isOpenPath(pathname: string): boolean {
+  const exact = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
   return (
     (OPEN_PATHS as readonly string[]).includes(pathname) ||
     (TOKEN_PATHS as readonly string[]).includes(pathname) ||
-    pathname.startsWith('/api/webhooks/')
+    (WEBHOOK_PATHS as readonly string[]).includes(exact)
   );
+}
+
+/** A `?next=` value that can only point back into this app: site-relative,
+ *  never protocol-relative (`//evil.example`), never a backslash trick
+ *  (`/\evil.example` and `..\\` normalise to a different host in some
+ *  browsers), never a control character. Anything else falls back to '/'. */
+export function safeNextPath(raw: unknown, fallback = '/'): string {
+  if (typeof raw !== 'string') return fallback;
+  const value = raw.trim();
+  if (!value.startsWith('/') || value.startsWith('//')) return fallback;
+  if (value.includes('\\')) return fallback;
+  if (/[\u0000-\u001f\u007f]/.test(value)) return fallback;
+  return value;
 }
 
 export function isLoopbackHost(hostname: string): boolean {
@@ -114,9 +135,13 @@ export type GateDecision =
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-export function decideGate(i: GateInput): GateDecision {
-  if (isOpenPath(i.pathname)) return { kind: 'pass' };
-
+/**
+ * The access decision WITHOUT the open-path shortcut. Route handlers that live
+ * on a TOKEN_PATH (lib/push-auth.ts) get here already authorised by their
+ * bearer token or not, and must then ask "would the middleware have let this
+ * through?" without the path itself saying "open". One table, two callers.
+ */
+export function decideAccess(i: GateInput): GateDecision {
   const mutating = !SAFE_METHODS.has(i.method.toUpperCase());
   const crossOrigin = mutating && i.origin !== null && i.origin !== i.requestOrigin;
 
@@ -130,6 +155,11 @@ export function decideGate(i: GateInput): GateDecision {
   if (i.authed) return crossOrigin ? { kind: 'cross-origin' } : { kind: 'pass' };
 
   return i.pathname.startsWith('/api/') ? { kind: 'unauthorized-api' } : { kind: 'redirect-login' };
+}
+
+export function decideGate(i: GateInput): GateDecision {
+  if (isOpenPath(i.pathname)) return { kind: 'pass' };
+  return decideAccess(i);
 }
 
 export const UNCONFIGURED_REMOTE_MESSAGE =

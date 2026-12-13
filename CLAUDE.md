@@ -39,6 +39,8 @@ See `docs/brand/FNDR.md` for asset, accessibility and integration rules.
   (`data/`) starts blank. Demo content belongs in `lib/demo/` and only ever
   reaches `demo-data/`.
 - Run `npm test` and `npm run typecheck` before claiming a change works.
+- `lint:ci`'s `--max-warnings` is a ratchet pinned to the current warning
+  count: lower it when you remove warnings, never raise it.
 
 ## Env
 `GLADOS_DEFAULT_MODE` (`demo` unless set to `real`: what a fresh clone opens

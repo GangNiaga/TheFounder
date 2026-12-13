@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server';
-import path from 'node:path';
 import { z } from 'zod';
-import { KEY_SLOTS, listKeyStatuses, upsertEnvLocal } from '@/lib/keys';
+import { upsertEnvLocal } from '@/lib/creds';
+import { KEY_SLOTS, listKeyStatuses } from '@/lib/keys';
 
 export const dynamic = 'force-dynamic';
-
-const ENV_LOCAL = path.join(process.cwd(), '.env.local');
 
 export async function GET() {
   // masked statuses only — raw values never cross this boundary
@@ -26,7 +24,11 @@ export async function POST(request: Request) {
   if (!KEY_SLOTS.some((s) => s.envVar === envVar)) {
     return NextResponse.json({ error: `unknown key slot: ${envVar}` }, { status: 400 });
   }
-  upsertEnvLocal(ENV_LOCAL, envVar, value);
-  process.env[envVar] = value; // live immediately; .env.local persists across restarts
+  // Persisted through the one atomic writer, which targets envLocalPath() —
+  // the same resolver every reader uses. The value is NOT copied into
+  // process.env: runtimeEnv()/resolveCred() read .env.local fresh, so the next
+  // connector call already sees it, and a live secret never appears in the
+  // inherited environment of a child process.
+  upsertEnvLocal({ [envVar]: value });
   return NextResponse.json({ ok: true, envVar });
 }

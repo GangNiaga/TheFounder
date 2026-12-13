@@ -73,29 +73,186 @@ export function readEnvLocal(): Record<string, string> {
   return readEnvFileSafe(envLocalPath());
 }
 
-/** Update or append KEY=value lines, preserving every unrelated line verbatim. */
-export function upsertEnvLocal(values: Record<string, string>): void {
-  const file = envLocalPath();
-  let raw = '';
+/* ---- durable, serialised, atomic writes to .env.local --------------------
+ * Three hazards, all fixed here rather than at each caller:
+ *
+ *   1. Torn write   — writeFileSync over the live file leaves it truncated if
+ *      the process dies mid-write (OOM, deploy). We write a temp file in the
+ *      SAME directory, fsync it, then renameSync over the target. rename is
+ *      atomic (MoveFileExW on Windows, rename(2) on POSIX), so a reader sees
+ *      either the old file or the new one, never half of each.
+ *   2. Lost update  — two writers (an OAuth callback and the Settings form, or
+ *      the app and `next dev` on the same checkout) read the same snapshot and
+ *      the second write drops the first's line. A short-lived lock file
+ *      (O_CREAT|O_EXCL) serialises writers across processes; it is best-effort
+ *      and never blocks for long, so a stale lock cannot wedge the server.
+ *   3. Key injection — a key or value carrying `\n` corrupts the file. The name
+ *      and value are validated in ONE place, used by every writer.
+ */
+
+const ENV_NAME_RE = /^[A-Z_][A-Z0-9_]*$/;
+const LOCK_STALE_MS = 5_000;
+const LOCK_TRIES = 100;
+const LOCK_SPIN_MS = 2;
+const RENAME_TRIES = 3;
+
+function assertEnvName(name: string): string {
+  if (!ENV_NAME_RE.test(name)) throw new Error(`invalid env var name: ${name}`);
+  return name;
+}
+
+function assertEnvValue(value: string): string {
+  if (/[\r\n]/.test(value)) throw new Error('value must be a single line');
+  return value;
+}
+
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/** Best-effort cross-process mutex on `<file>.lock`. Fails OPEN: if the lock
+ *  cannot be taken in ~200 ms the write still happens atomically (never torn),
+ *  it just might race another writer for a few milliseconds. */
+function withEnvFileLock<T>(file: string, fn: () => T): T {
+  const dir = path.dirname(file);
+  const lock = `${file}.lock`;
+  let held = false;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+  } catch {
+    /* the atomic write below surfaces a real permission problem */
+  }
+  for (let i = 0; i < LOCK_TRIES; i += 1) {
+    try {
+      fs.closeSync(fs.openSync(lock, 'wx', 0o600));
+      held = true;
+      break;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') break;
+      try {
+        // A writer killed mid-write leaves the lock behind; age it out.
+        if (Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS) {
+          fs.unlinkSync(lock);
+          continue;
+        }
+      } catch {
+        continue; // it vanished between open and stat: retry immediately
+      }
+      sleepSync(LOCK_SPIN_MS);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    if (held) {
+      try {
+        fs.unlinkSync(lock);
+      } catch {
+        /* already gone */
+      }
+    }
+  }
+}
+
+let tmpSeq = 0;
+
+/** Write `content` to `file` atomically: temp file in the same directory at
+ *  0o600, fsync, then rename over the target. */
+function writeEnvFileAtomic(file: string, content: string): void {
+  const dir = path.dirname(file);
+  fs.mkdirSync(dir, { recursive: true });
+  tmpSeq += 1;
+  const tmp = path.join(dir, `.${path.basename(file)}.${process.pid}.${tmpSeq}.tmp`);
+  let fd: number | null = null;
+  try {
+    fd = fs.openSync(tmp, 'w', 0o600);
+    fs.writeSync(fd, content);
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = null;
+    try {
+      fs.chmodSync(tmp, 0o600);
+    } catch {
+      /* already 0o600 on the platforms that honour it */
+    }
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        fs.renameSync(tmp, file);
+        return;
+      } catch (err) {
+        // Windows can hold a transient handle on the target (AV, an open reader).
+        const code = (err as NodeJS.ErrnoException).code;
+        if (attempt + 1 >= RENAME_TRIES || !['EPERM', 'EBUSY', 'EACCES'].includes(code ?? '')) throw err;
+        sleepSync(20);
+      }
+    }
+  } catch (err) {
+    if (fd !== null) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        /* nothing left to close */
+      }
+    }
+    try {
+      fs.unlinkSync(tmp);
+    } catch {
+      /* the temp file was never created or already renamed */
+    }
+    throw err;
+  }
+}
+
+/** Lines of the file; [] when it does not exist yet. Any other read failure
+ *  throws rather than pretending the file is empty (that would silently drop
+ *  every existing key on the next write). */
+function readEnvLines(file: string): string[] {
+  let raw: string;
   try {
     raw = fs.readFileSync(file, 'utf8');
-  } catch {
-    raw = '';
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw err;
   }
-  const lines = raw.length > 0 ? raw.split('\n') : [];
-  const pending = new Map(Object.entries(values));
-  const next = lines.map((line) => {
-    const key = line.trim().replace(/^export /, '').split('=')[0]?.trim();
-    if (key && pending.has(key)) {
-      const v = pending.get(key)!;
-      pending.delete(key);
-      return `${key}=${v}`;
-    }
-    return line;
+  return raw.length > 0 ? raw.split('\n') : [];
+}
+
+function keyOfLine(line: string): string {
+  return line.trim().replace(/^export /, '').split('=')[0]?.trim() ?? '';
+}
+
+/**
+ * Update or append KEY=value lines, preserving every unrelated line verbatim.
+ *
+ * Two call shapes, one implementation (M-1: lib/keys.ts re-exports this):
+ *   upsertEnvLocal({ KEY: 'value' })                  → the GLADOS_ENV_LOCAL file
+ *   upsertEnvLocal('/path/to/file', 'KEY', 'value')   → an explicit file
+ */
+export function upsertEnvLocal(values: Record<string, string>): void;
+export function upsertEnvLocal(filePath: string, key: string, value: string): void;
+export function upsertEnvLocal(valuesOrPath: Record<string, string> | string, key?: string, value?: string): void {
+  const explicit = typeof valuesOrPath === 'string';
+  const file = explicit ? valuesOrPath : envLocalPath();
+  const pairs: [string, string][] = explicit
+    ? [[assertEnvName(key ?? ''), assertEnvValue(value ?? '')]]
+    : Object.entries(valuesOrPath).map(([k, v]) => [assertEnvName(k), assertEnvValue(v)]);
+
+  withEnvFileLock(file, () => {
+    const pending = new Map(pairs);
+    const next = readEnvLines(file).map((line) => {
+      const name = keyOfLine(line);
+      if (name && pending.has(name)) {
+        const v = pending.get(name)!;
+        pending.delete(name);
+        return `${name}=${v}`;
+      }
+      return line;
+    });
+    while (next.length > 0 && next[next.length - 1] === '') next.pop();
+    for (const [name, v] of pending) next.push(`${name}=${v}`);
+    writeEnvFileAtomic(file, next.join('\n') + '\n');
   });
-  while (next.length > 0 && next[next.length - 1] === '') next.pop();
-  for (const [key, v] of pending) next.push(`${key}=${v}`);
-  fs.writeFileSync(file, next.join('\n') + '\n', { mode: 0o600 });
+
   // A key changed: the next render checks connectors (and the brain) for real (lib/swr.ts).
   invalidateSwr(CONNECTORS_SWR_PREFIX);
   invalidateSwr(BRAIN_SWR_PREFIX);
@@ -104,17 +261,18 @@ export function upsertEnvLocal(values: Record<string, string>): void {
 /** Drop the named keys; every other line stays byte-identical. */
 export function removeEnvLocal(keys: string[]): void {
   const file = envLocalPath();
-  let raw = '';
-  try {
-    raw = fs.readFileSync(file, 'utf8');
-  } catch {
-    return;
-  }
-  const drop = new Set(keys);
-  const next = raw
-    .split('\n')
-    .filter((line) => !drop.has(line.trim().replace(/^export /, '').split('=')[0]?.trim() ?? ''));
-  fs.writeFileSync(file, next.join('\n'), { mode: 0o600 });
+  withEnvFileLock(file, () => {
+    let lines: string[];
+    try {
+      lines = readEnvLines(file);
+    } catch {
+      return; // unreadable: delete nothing rather than truncate the file
+    }
+    if (lines.length === 0 && !fs.existsSync(file)) return; // nothing to remove
+    const drop = new Set(keys);
+    const next = lines.filter((line) => !drop.has(keyOfLine(line)));
+    writeEnvFileAtomic(file, next.join('\n'));
+  });
   invalidateSwr(CONNECTORS_SWR_PREFIX);
   invalidateSwr(BRAIN_SWR_PREFIX);
 }

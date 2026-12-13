@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { NextResponse } from 'next/server';
 import { mediaRootFor, resolveChatDb } from '@/lib/connectors/whatsapp';
 
@@ -20,13 +21,32 @@ const TYPES: Record<string, string> = {
 };
 
 /**
+ * Largest slice one request may pull. A `<video>`/`<audio>` element opens with
+ * `Range: bytes=0-` (i.e. "the whole remainder of the file"), so an uncapped
+ * window reads the entire media file into RAM per request — and a Buffer body
+ * copies it a second time. 4 MB is several seconds of video or a whole voice
+ * note, and it is the ceiling the browser's next seek asks from.
+ */
+const MAX_CHUNK = 4 * 1024 * 1024;
+
+/**
+ * The file as a Web stream: `fs.createReadStream` reads only the requested
+ * window, and `Readable.toWeb` hands it to the Response without ever holding
+ * the bytes. `end` is inclusive in both APIs, so the arithmetic matches.
+ */
+function fileStream(file: string, start: number, end: number): ReadableStream {
+  return Readable.toWeb(fs.createReadStream(file, { start, end })) as unknown as ReadableStream;
+}
+
+/**
  * Serve one downloaded WhatsApp media file. Like the avatar route, these live
  * outside the project and cannot be served statically.
  *
  * The `f` parameter is a path, which makes containment the whole security
  * story: it is rejected outright if it escapes, and the resolved file must
  * still sit under Message/ after normalisation. Range requests are honoured so
- * voice notes and video can seek instead of re-downloading.
+ * voice notes and video can seek instead of re-downloading — bounded by
+ * MAX_CHUNK and streamed, never buffered whole.
  */
 export async function GET(req: Request) {
   const rel = new URL(req.url).searchParams.get('f') ?? '';
@@ -42,14 +62,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'bad path' }, { status: 400 });
   }
 
-  let stat: fs.Stats;
-  try {
-    stat = fs.statSync(file);
-  } catch {
-    return NextResponse.json({ error: 'not downloaded' }, { status: 404 });
-  }
+  const stat = await fs.promises.stat(file).catch(() => null);
+  if (!stat) return NextResponse.json({ error: 'not downloaded' }, { status: 404 });
   if (!stat.isFile()) return NextResponse.json({ error: 'not a file' }, { status: 400 });
 
+  const size = stat.size;
   const type = TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
   const range = req.headers.get('range');
   const base = {
@@ -60,28 +77,41 @@ export async function GET(req: Request) {
 
   if (range) {
     const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
-    if (m) {
-      const start = m[1] ? parseInt(m[1], 10) : 0;
-      const end = m[2] ? Math.min(parseInt(m[2], 10), stat.size - 1) : stat.size - 1;
-      if (Number.isFinite(start) && start <= end && start < stat.size) {
-        const fd = fs.openSync(file, 'r');
-        const buf = Buffer.alloc(end - start + 1);
-        fs.readSync(fd, buf, 0, buf.length, start);
-        fs.closeSync(fd);
-        return new NextResponse(new Uint8Array(buf), {
-          status: 206,
-          headers: {
-            ...base,
-            'Content-Range': `bytes ${start}-${end}/${stat.size}`,
-            'Content-Length': String(buf.length),
-          },
+    // A suffix range (`bytes=-500`) has an empty first field: it means "the
+    // last N bytes", never "from 0". Reading it as start=0 returned the head
+    // of the file under a valid-looking 206.
+    if (m && (m[1] !== '' || m[2] !== '')) {
+      let start: number;
+      let end: number;
+      if (m[1] === '') {
+        const suffix = parseInt(m[2], 10);
+        start = Math.max(0, size - Math.min(suffix, size));
+        end = size - 1;
+      } else {
+        start = parseInt(m[1], 10);
+        end = m[2] === '' ? size - 1 : Math.min(parseInt(m[2], 10), size - 1);
+      }
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= size) {
+        // Unsatisfiable (RFC 9110 §14.4): say so instead of returning bytes.
+        return new NextResponse(null, {
+          status: 416,
+          headers: { ...base, 'Content-Range': `bytes */${size}` },
         });
       }
+      if (end - start + 1 > MAX_CHUNK) end = start + MAX_CHUNK - 1;
+      return new NextResponse(fileStream(file, start, end), {
+        status: 206,
+        headers: {
+          ...base,
+          'Content-Range': `bytes ${start}-${end}/${size}`,
+          'Content-Length': String(end - start + 1),
+        },
+      });
     }
   }
 
-  const body = fs.readFileSync(file);
-  return new NextResponse(new Uint8Array(body), {
-    headers: { ...base, 'Content-Length': String(stat.size) },
+  if (size === 0) return new NextResponse(null, { headers: { ...base, 'Content-Length': '0' } });
+  return new NextResponse(fileStream(file, 0, size - 1), {
+    headers: { ...base, 'Content-Length': String(size) },
   });
 }

@@ -22,7 +22,23 @@ const TRUSTED_HOSTS = parseTrustedHosts(process.env.GLADOS_TRUSTED_HOSTS);
 
 const TTL_MS = 10_000;
 const CACHE_MAX = 500;
+/** The shape of a real session cookie: 48 hex id + '.' + 32 hex signature
+ *  (lib/auth.ts SESSION_ID_BYTES / SESSION_SIG_LEN). */
+const SESSION_SHAPE = /^[0-9a-f]{48}\.[0-9a-f]{32}$/i;
+/** One shared bucket for every request that presents no usable session cookie
+ *  (signed out, junk value, absurdly long value). */
+const ANON_CACHE_KEY = '\u0000anonymous';
 const cache = new Map<string, { configured: boolean; authed: boolean; at: number }>();
+
+/**
+ * Cache key for the probe. A well-formed session cookie is its own key; every
+ * other value collapses to one bucket. Without that, a client sending a fresh
+ * random cookie per request forces a probe per request AND can fill the map to
+ * evict real sessions. With it, junk cookies cost one probe per TTL in total.
+ */
+function cacheKey(cookie: string): string {
+  return SESSION_SHAPE.test(cookie) ? `s:${cookie}` : ANON_CACHE_KEY;
+}
 
 function probeOrigin(req: NextRequest): string {
   const host = (process.env.GLADOS_HOST || '127.0.0.1').trim();
@@ -38,7 +54,8 @@ function probeOrigin(req: NextRequest): string {
 async function authStatus(req: NextRequest): Promise<{ configured: boolean; authed: boolean }> {
   const cookie = req.cookies.get(SESSION_COOKIE)?.value ?? '';
   const now = Date.now();
-  const hit = cache.get(cookie);
+  const key = cacheKey(cookie);
+  const hit = cache.get(key);
   if (hit && now - hit.at < TTL_MS) return hit;
 
   try {
@@ -49,12 +66,19 @@ async function authStatus(req: NextRequest): Promise<{ configured: boolean; auth
     if (!res.ok) throw new Error(`check ${res.status}`);
     const body = (await res.json()) as { configured?: unknown; authed?: unknown };
     const result = { configured: body.configured === true, authed: body.authed === true, at: now };
-    if (cache.size >= CACHE_MAX) cache.clear();
+    // Insertion order is recency order: re-set moves the key to the end, and a
+    // full map evicts only the single oldest entry (never the whole map, which
+    // a junk-cookie burst used to be able to trigger).
+    cache.delete(key);
+    if (cache.size >= CACHE_MAX) {
+      const oldest = cache.keys().next();
+      if (!oldest.done) cache.delete(oldest.value);
+    }
     // Both outcomes are cached per cookie value for the short TTL. Signed-out
     // navigation is unaffected: logout clears the cookie, so the browser stops
     // presenting the value the cache is keyed on. A copied cookie keeps working
     // at most TTL_MS after logout; a true revoke is rotateSession (new secret).
-    cache.set(cookie, result);
+    cache.set(key, result);
     return result;
   } catch {
     // Fail CLOSED: if the probe cannot answer, treat the host as locked.

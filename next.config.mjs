@@ -6,6 +6,32 @@ const nextConfig = {
   // Which product this deployment shows (lib/brand.ts). Inlined at build so
   // client components read the same value the server does.
   env: { GLADOS_BRAND: process.env.GLADOS_BRAND ?? '' },
+  // No free fingerprint: X-Powered-By: Next.js on every response advertises the
+  // framework (and therefore the known Next CVEs to try) for no benefit.
+  poweredByHeader: false,
+  // Conservative response hardening for every route. Deliberately NOT a full
+  // CSP (`script-src`): the layout and six components inject inline
+  // <script>/<style> (APPEARANCE_INIT_SCRIPT, SIDEBAR_INIT_SCRIPT,
+  // components/lab/v2/shared/motion/LabIntroScript.tsx), so a strict script-src
+  // needs nonces threaded through middleware.ts first. frame-ancestors and
+  // nosniff cost nothing and close the clickjacking and MIME-sniffing holes.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          // The console is never legitimately framed (nothing in the tree
+          // embeds one), so a public page cannot wrap /setup or /login and
+          // borrow the operator's session to click Send / Launch / Remove password.
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'same-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+        ],
+      },
+    ];
+  },
   // Ad Engine was renamed Creative Engine (S02). Old bookmarks, history and
   // links keep working: 308, query string carried. S12's /reference rule
   // joins this same function (SPEC §5 C30).

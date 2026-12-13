@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import { skillsDir } from '@/lib/stores';
 import path from 'node:path';
 
