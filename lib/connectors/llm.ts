@@ -117,9 +117,60 @@ export function createGatewayProvider(model: string = DEFAULT_MODEL): LlmProvide
   };
 }
 
+/** NVIDIA NIM: an OpenAI-compatible endpoint (integrate.api.nvidia.com) the
+ *  operator can run agent chat on with an `nvapi-` key. LLM_PROVIDER=nim opts
+ *  in; the model string is a NIM model id ("nvidia/nemotron-3.5-bolt-e4b"). */
+const NIM_BASE_URL = process.env.NIM_BASE_URL ?? 'https://integrate.api.nvidia.com/v1';
+const NIM_DEFAULT_MODEL = process.env.LLM_MODEL ?? 'nvidia/nemotron-3.5-bolt-e4b';
+
+function createNimProvider(model: string = NIM_DEFAULT_MODEL): LlmProvider {
+  return {
+    name: 'nim',
+    async chat(req) {
+      const key = resolveCred('NIM_API_KEY', [CRED_FILES.agentsEnv]);
+      if (!key) {
+        throw new Error('NIM_API_KEY is not set — add it to .env.local to enable agent chat via NVIDIA NIM.');
+      }
+      if (!process.env.NIM_API_KEY) process.env.NIM_API_KEY = key;
+      const { generateText, tool, stepCountIs } = await import('ai');
+      const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
+      const nim = createOpenAICompatible({ name: 'nvidia', baseURL: NIM_BASE_URL, apiKey: key });
+      const tools = Object.fromEntries(
+        (req.tools ?? []).map((t) => [
+          t.name,
+          tool({ description: t.description, inputSchema: t.parameters, execute: t.execute } as unknown as Parameters<typeof tool>[0]),
+        ]),
+      );
+      const messages = req.messages
+        .filter((m) => m.role !== 'tool')
+        .map((m) => ({ role: m.role as 'system' | 'user' | 'assistant', content: m.content }));
+
+      const result = await generateText({
+        model: nim(req.model ?? model),
+        system: req.system,
+        messages,
+        tools: req.tools?.length ? tools : undefined,
+        stopWhen: stepCountIs(6),
+      });
+
+      const toolCalls: LlmToolCall[] = [];
+      for (const step of result.steps ?? []) {
+        const calls = step.toolCalls ?? [];
+        const results = step.toolResults ?? [];
+        for (const c of calls) {
+          const hit = results.find((r) => r.toolCallId === c.toolCallId);
+          toolCalls.push({ name: c.toolName, args: c.input, result: hit?.output });
+        }
+      }
+      return { text: result.text, toolCalls };
+    },
+  };
+}
+
 export function getLlmProvider(): LlmProvider {
   const name = process.env.LLM_PROVIDER ?? 'gateway';
   if (name === 'stub') return stubLlmProvider;
+  if (name === 'nim') return createNimProvider();
   return createGatewayProvider();
 }
 
@@ -131,6 +182,12 @@ export async function llmStatus(): Promise<ConnectorStatus> {
   const base = { id: 'llm', name: 'LLM (Gateway)', kind: 'orchestration' } as const;
   if (process.env.LLM_PROVIDER === 'stub') {
     return { ...base, state: 'connected', detail: 'stub provider active (tests)' };
+  }
+  if (process.env.LLM_PROVIDER === 'nim') {
+    const nimKey = resolveCred('NIM_API_KEY', [CRED_FILES.agentsEnv]);
+    return nimKey
+      ? { ...base, state: 'connected', detail: `NVIDIA NIM · model ${process.env.LLM_MODEL ?? 'nvidia/nemotron-3.5-bolt-e4b'}` }
+      : { ...base, state: 'not_configured', detail: 'Set NIM_API_KEY in .env.local to enable agent chat via NVIDIA NIM.' };
   }
   const key = resolveGatewayKey();
   if (!key) {

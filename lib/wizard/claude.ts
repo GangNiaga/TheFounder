@@ -24,6 +24,35 @@ const EnvelopeSchema = z
   })
   .passthrough();
 
+/**
+ * Reply text out of a stream-json event array: the final `result` event if
+ * present, else the assistant text blocks joined. Null when stdout is not a
+ * parseable event array (caller falls back to the raw text).
+ */
+export function extractStreamText(stdout: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stdout.trim());
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) return null;
+  let lastResult: string | null = null;
+  const parts: string[] = [];
+  for (const ev of parsed) {
+    const e = ev as { type?: unknown; result?: unknown; message?: { content?: unknown } };
+    if (e.type === 'result' && typeof e.result === 'string') lastResult = e.result;
+    if (e.type === 'assistant' && Array.isArray(e.message?.content)) {
+      for (const b of e.message.content) {
+        const block = b as { type?: unknown; text?: unknown };
+        if (block.type === 'text' && typeof block.text === 'string') parts.push(block.text);
+      }
+    }
+  }
+  const joined = parts.join('').trim();
+  return lastResult ?? (joined || null);
+}
+
 export type WizardExchange =
   | { ok: true; text: string; sessionId: string | null; model: string | null; usage: WizardUsage | null }
   | { ok: false; unavailable: boolean; error: string };
@@ -64,7 +93,11 @@ export async function wizardExchange(
           : null;
         resolve({ ok: true, text: env.result, sessionId: env.session_id ?? null, model, usage });
       } catch {
-        const text = stdout.trim();
+        // Some installs answer with a stream-json event array instead of the
+        // single envelope (observed on Windows): the thread then showed the
+        // raw "init" event stream as the reply. Extract the reply text from
+        // the events — the final result event wins, else assistant text blocks.
+        const text = extractStreamText(stdout) ?? stdout.trim();
         if (text) resolve({ ok: true, text, sessionId: null, model: null, usage: null });
         else resolve({ ok: false, unavailable: false, error: 'empty reply from claude' });
       }
