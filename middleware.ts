@@ -11,8 +11,9 @@ import { SESSION_COOKIE, UNCONFIGURED_REMOTE_MESSAGE, decideGate, isOpenPath, pa
  * This runs on the edge runtime, which cannot read .env.local, so it asks the
  * node-side /api/auth/check whether a password exists and whether this cookie
  * is the current session secret. The answer is cached briefly per cookie. The
- * probe always targets the bind address, never the Host header the client sent,
- * so a forged Host cannot steer the check at another server.
+ * probe targets a platform-controlled origin (the Vercel deployment URL or the
+ * local bind address), never the Host header the client sent, so a forged Host
+ * cannot steer the check at another server.
  */
 
 // Filming aliases (glados.com and the like) pointed at this machine in
@@ -41,6 +42,14 @@ function cacheKey(cookie: string): string {
 }
 
 function probeOrigin(req: NextRequest): string {
+  // A Vercel function has no loopback listener for the app itself. VERCEL_URL
+  // is a platform-provided deployment hostname (no scheme), so it is a trusted
+  // probe target and cannot be steered by a forged client Host header.
+  if (process.env.VERCEL === '1') {
+    const deploymentUrl = (process.env.VERCEL_URL || '').trim();
+    if (deploymentUrl) return `https://${deploymentUrl}`;
+  }
+
   const host = (process.env.GLADOS_HOST || '127.0.0.1').trim();
   const bracketed = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
   // 4100 is scripts/serve.mjs's default (it always exports PORT, so this is a
