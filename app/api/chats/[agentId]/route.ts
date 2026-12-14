@@ -8,12 +8,12 @@ export const runtime = 'nodejs';
 /**
  * One thread, oldest first, 50 a page (`?before=<ISO>` pages back). The Wizard
  * (`conductor`) reads the latest Wizard project; every other agent reads
- * agent_messages. Unknown agent: 404. Reads local stores only.
+ * agent messages. Unknown agent: 404. Reads the active durable message store.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ agentId: string }> }) {
   const { agentId } = await params;
   const url = new URL(req.url);
-  const t = buildThread(getDb(), agentId, req.url, {
+  const t = await buildThread(getDb(), agentId, req.url, {
     before: url.searchParams.get('before'),
     limit: Number(url.searchParams.get('limit')) || undefined,
   });

@@ -105,7 +105,7 @@ describe('view model (lib/chats-view.ts)', () => {
     const { buildChatsView, buildThread } = await import('@/lib/chats-view');
     const v = await buildChatsView(getDb(), URL_BLANK);
     expect(v.threads[0]).toMatchObject({ agentId: 'conductor', lastMessage: 'Three steps, two owners.', messageCount: 2 });
-    const t = buildThread(getDb(), 'conductor', URL_BLANK);
+    const t = await buildThread(getDb(), 'conductor', URL_BLANK);
     expect(t?.projectName).toBe('Launch plan');
     expect(t?.messages.map((m) => m.role)).toEqual(['user', 'assistant']);
   });

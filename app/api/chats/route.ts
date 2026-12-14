@@ -9,8 +9,8 @@ export const runtime = 'nodejs';
  * The /chats rail (pages/chats.md §2): Wizard pinned first, then one thread
  * per agent newest first, the "New chat" roster, and whether the model key the
  * agent chat uses is configured (no key: composer disabled with a Set up link,
- * never a fake reply). Reads SQLite, the Wizard project store and the key only;
- * no model call. Same builder as the page (lib/chats-view.ts). `?sample=1` on a
+ * never a fake reply). Reads the active message store, the Wizard project store
+ * and the key only; no model call. Same builder as the page (lib/chats-view.ts). `?sample=1` on a
  * blank install shows badged fixture threads; Filming shows the demo database's
  * threads (or the fixture) with the Sample badge.
  */

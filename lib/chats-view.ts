@@ -4,7 +4,7 @@
  * GET /api/chats and GET /api/chats/[agentId] answer from the same builders, so the
  * page and its API never disagree.
  *
- * Sources: `agent_messages` (one thread per agent), the Wizard project store
+ * Sources: the active agent message store (SQLite or private Blob, one thread per agent), the Wizard project store
  * (lib/wizard/store) for the pinned Wizard row, `db.agents` for the roster, the
  * model key the agent chat already uses (lib/connectors/llm, key read only).
  * Sample (`?sample=1` on a blank install) and Filming read the fixture in
@@ -19,6 +19,7 @@ import { llmStatus } from '@/lib/connectors/llm';
 import { setupHrefFor } from '@/lib/integrations-catalog';
 import { agentAvatars } from '@/lib/agent-avatars';
 import { readProjects, type WizardProject } from '@/lib/wizard/store';
+import { getAgentMessageStore, type AgentMessageStore } from '@/lib/agent-message-store';
 
 type Db = ReturnType<typeof getDb>;
 
@@ -106,16 +107,22 @@ function source(mode: FoMode, recent: AgentMessage[]): Source {
   return { live: false, recent: [...sampleChatMessages()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) };
 }
 
-function modeFor(db: Db, url: string): { mode: FoMode; recent: AgentMessage[] } {
-  const recent = db.agentMessages.recent(5000);
+async function modeFor(url: string, messages: AgentMessageStore): Promise<{ mode: FoMode; recent: AgentMessage[] }> {
+  const recent = await messages.recent(5000);
   return { mode: foMode(url, recent.length === 0 && !latestWizardProject()), recent };
 }
 
 /** One thread, oldest first, a page at a time. `null` for an agent that is neither in the roster nor the Wizard. */
-export function buildThread(db: Db, agentId: string, url: string, opts: { before?: string | null; limit?: number } = {}): (ChatThreadView & { mode: FoMode; sample: boolean }) | null {
+export async function buildThread(
+  db: Db,
+  agentId: string,
+  url: string,
+  opts: { before?: string | null; limit?: number; messages?: AgentMessageStore } = {},
+): Promise<(ChatThreadView & { mode: FoMode; sample: boolean }) | null> {
   const agents = roster(db);
   const agent = agents.find((a) => a.id === agentId);
-  const { mode, recent } = modeFor(db, url);
+  const messages = opts.messages ?? (await getAgentMessageStore(db));
+  const { mode, recent } = await modeFor(url, messages);
   const src = source(mode, recent);
   const avatar = agentAvatars().get(agentId) ?? null;
   let all: ChatMsg[];
@@ -126,7 +133,7 @@ export function buildThread(db: Db, agentId: string, url: string, opts: { before
     all = wizardMsgs(project);
     projectName = project.name;
   } else if (src.live) {
-    all = db.agentMessages.byAgent(agentId).map(toMsg);
+    all = (await messages.byAgent(agentId)).map(toMsg);
   } else {
     all = src.recent
       .filter((m) => m.agentId === agentId)
@@ -155,7 +162,7 @@ export function buildThread(db: Db, agentId: string, url: string, opts: { before
   };
 }
 
-const strip = (t: ReturnType<typeof buildThread>): ChatThreadView | null => {
+const strip = (t: Awaited<ReturnType<typeof buildThread>>): ChatThreadView | null => {
   if (!t) return null;
   const { mode: _m, sample: _s, ...view } = t;
   return view;
@@ -167,8 +174,13 @@ function knownAgentIds(agents: RosterAgent[], threads: ChatThread[]): Set<string
 }
 
 /** The rail, the roster, the model state and the first open thread. */
-export async function buildChatsView(db: Db, url: string, opts: { agent?: string | null; now?: number } = {}): Promise<ChatsView> {
-  const { mode, recent } = modeFor(db, url);
+export async function buildChatsView(
+  db: Db,
+  url: string,
+  opts: { agent?: string | null; now?: number; messages?: AgentMessageStore } = {},
+): Promise<ChatsView> {
+  const messages = opts.messages ?? (await getAgentMessageStore(db));
+  const { mode, recent } = await modeFor(url, messages);
   const src = source(mode, recent);
   const agents = roster(db);
   const avatars = agentAvatars();
@@ -200,6 +212,6 @@ export async function buildChatsView(db: Db, url: string, opts: { agent?: string
     model: { state: configured ? 'configured' : 'not_configured', setupHref: setupHrefFor('llm') },
     composer: sample ? { enabled: false, reason: 'sample' } : configured ? { enabled: true, reason: null } : { enabled: false, reason: 'not_configured' },
     selected: wanted,
-    open: strip(buildThread(db, wanted, url)),
+    open: strip(await buildThread(db, wanted, url, { messages })),
   };
 }

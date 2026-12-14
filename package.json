@@ -26,6 +26,7 @@
     "@notionhq/client": "^5.22.0",
     "@slack/web-api": "^7.16.0",
     "@types/d3-force": "^3.0.10",
+    "@vercel/blob": "2.4.0",
     "ai": "^6.0.208",
     "better-sqlite3": "^11.3.0",
     "d3-force": "^3.0.0",
