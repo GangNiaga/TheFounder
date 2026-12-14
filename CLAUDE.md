@@ -3,7 +3,7 @@
 Read this first. Same rules apply to any agent (see AGENTS.md).
 
 ## What this is
-A Next.js 14 (app router) + SQLite personal operating system. One database
+A Next.js 16 (App Router) + SQLite personal operating system. One database
 (`lib/db.ts`, opened via `lib/data.ts`), typed with zod schemas in
 `lib/schemas.ts`. Pages under `app/`, shared UI under `components/`, domain
 logic and connectors under `lib/`. Tests are vitest (`tests/`), including

@@ -1,5 +1,5 @@
 /**
- * Lane A — implementation tests for the middleware cache (M-2) and the SWR
+ * Lane A — implementation tests for the Proxy cache (M-2) and the SWR
  * memo bounds (L-10).
  *
  *   M-2  one probe per distinct real session, one shared bucket for junk
@@ -17,7 +17,7 @@ import { invalidateSwr, lastSwr, swr, swrStoreSize } from '@/lib/swr';
  * memo), so every test gets a fresh copy of the module: that is exactly the
  * cold-start state a real server boots into.
  */
-const loadMiddleware = async () => (await import('@/middleware')).middleware;
+const loadProxy = async () => (await import('@/proxy')).proxy;
 
 /* ────────────────────────────── M-2 ────────────────────────────── */
 
@@ -30,7 +30,7 @@ const request = (pathname: string, cookie?: string): NextRequest =>
     headers: cookie ? { host: 'localhost:4100', cookie: `glados_session=${cookie}` } : { host: 'localhost:4100' },
   });
 
-describe('M-2: the middleware probe cache is bounded and junk-proof', () => {
+describe('M-2: the Proxy probe cache is bounded and junk-proof', () => {
   let probes: number;
 
   beforeEach(() => {
@@ -53,50 +53,50 @@ describe('M-2: the middleware probe cache is bounded and junk-proof', () => {
   });
 
   test('a flood of junk cookies costs ONE probe, not one per request', async () => {
-    const middleware = await loadMiddleware();
+    const proxy = await loadProxy();
     for (let i = 0; i < 50; i += 1) {
-      await middleware(request('/dashboard', `junk-${i}-${'x'.repeat(i)}`));
+      await proxy(request('/dashboard', `junk-${i}-${'x'.repeat(i)}`));
     }
     // distinct values, one shared anonymous bucket
     expect(probes).toBe(1);
   });
 
   test('an oversize cookie is bucketed like junk (no unbounded cache key)', async () => {
-    const middleware = await loadMiddleware();
+    const proxy = await loadProxy();
     const huge = 'z'.repeat(8_000);
-    await middleware(request('/dashboard', huge));
-    await middleware(request('/dashboard', `${huge}y`));
-    await middleware(request('/dashboard', 'short-junk'));
+    await proxy(request('/dashboard', huge));
+    await proxy(request('/dashboard', `${huge}y`));
+    await proxy(request('/dashboard', 'short-junk'));
     // three different junk values, one probe between them
     expect(probes).toBe(1);
   });
 
   test('the same real session is probed once inside the TTL', async () => {
-    const middleware = await loadMiddleware();
+    const proxy = await loadProxy();
     const cookie = sessionCookie(1);
-    await middleware(request('/dashboard', cookie));
-    await middleware(request('/dashboard', cookie));
-    await middleware(request('/dashboard', cookie));
+    await proxy(request('/dashboard', cookie));
+    await proxy(request('/dashboard', cookie));
+    await proxy(request('/dashboard', cookie));
     expect(probes).toBe(1);
   });
 
   test('a full cache evicts the oldest entry only — it never clears itself', async () => {
-    const middleware = await loadMiddleware();
+    const proxy = await loadProxy();
     // Fill past CACHE_MAX (500) with real-shaped cookies, one probe each.
     for (let i = 1; i <= 520; i += 1) {
-      await middleware(request('/dashboard', sessionCookie(i)));
+      await proxy(request('/dashboard', sessionCookie(i)));
     }
     expect(probes).toBe(520);
 
     // The most recent ones are still cached: no new probe.
-    await middleware(request('/dashboard', sessionCookie(520)));
-    await middleware(request('/dashboard', sessionCookie(500)));
+    await proxy(request('/dashboard', sessionCookie(520)));
+    await proxy(request('/dashboard', sessionCookie(500)));
     expect(probes).toBe(520);
 
     // The oldest one was evicted: re-probing it is expected and proves the map
     // was trimmed one-at-a-time rather than emptied (a clear() would re-probe
     // ~500 sessions here, not 1).
-    await middleware(request('/dashboard', sessionCookie(1)));
+    await proxy(request('/dashboard', sessionCookie(1)));
     expect(probes).toBe(521);
   });
 });
@@ -126,7 +126,7 @@ describe('Vercel: the auth probe targets the platform deployment URL', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { middleware } = await import('@/middleware');
+    const { proxy } = await import('@/proxy');
     const cookie = sessionCookie(7);
     const req = new NextRequest('https://fndr.gangniaga.my/api/chats', {
       headers: {
@@ -136,7 +136,7 @@ describe('Vercel: the auth probe targets the platform deployment URL', () => {
       },
     });
 
-    const res = await middleware(req);
+    const res = await proxy(req);
 
     expect(res.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);

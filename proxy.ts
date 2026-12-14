@@ -8,17 +8,17 @@ import { SESSION_COOKIE, UNCONFIGURED_REMOTE_MESSAGE, decideGate, isOpenPath, pa
  * Host gets a 503 that says how to set one. See lib/auth-gate.ts for the
  * decision table and lib/auth.ts for where the password lives.
  *
- * This runs on the edge runtime, which cannot read .env.local, so it asks the
- * node-side /api/auth/check whether a password exists and whether this cookie
- * is the current session secret. The answer is cached briefly per cookie. The
+ * Next.js 16 calls this file Proxy and runs it on the Node.js runtime. The gate
+ * still asks the node-side /api/auth/check whether a password exists and
+ * whether this cookie is the current session secret, keeping one source of
+ * truth for session verification. The answer is cached briefly per cookie. The
  * probe targets a platform-controlled origin (the Vercel deployment URL or the
  * local bind address), never the Host header the client sent, so a forged Host
  * cannot steer the check at another server.
  */
 
 // Filming aliases (glados.com and the like) pointed at this machine in
-// /etc/hosts. Read once: middleware runs on the edge runtime, where env is
-// inlined at build time anyway.
+// /etc/hosts. Read once when the Proxy module loads.
 const TRUSTED_HOSTS = parseTrustedHosts(process.env.GLADOS_TRUSTED_HOSTS);
 
 const TTL_MS = 10_000;
@@ -95,7 +95,7 @@ async function authStatus(req: NextRequest): Promise<{ configured: boolean; auth
   }
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (isOpenPath(pathname)) return NextResponse.next();
 

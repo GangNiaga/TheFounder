@@ -13,7 +13,7 @@ const nextConfig = {
   // CSP (`script-src`): the layout and six components inject inline
   // <script>/<style> (APPEARANCE_INIT_SCRIPT, SIDEBAR_INIT_SCRIPT,
   // components/lab/v2/shared/motion/LabIntroScript.tsx), so a strict script-src
-  // needs nonces threaded through middleware.ts first. frame-ancestors and
+  // needs nonces threaded through proxy.ts first. frame-ancestors and
   // nosniff cost nothing and close the clickjacking and MIME-sniffing holes.
   async headers() {
     return [
