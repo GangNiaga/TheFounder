@@ -15,23 +15,23 @@ function seed() {
 }
 
 describe('recentActivity', () => {
-  test('merges runs, agent messages, and broadcast replies newest-first', () => {
-    const events = recentActivity(seed(), 50);
+  test('merges runs, agent messages, and broadcast replies newest-first', async () => {
+    const events = await recentActivity(seed(), 50);
     expect(events).toHaveLength(3);
     expect(events.map((e) => e.kind)).toEqual(['broadcast', 'message', 'run']);
     expect(events[0].agentId).toBe('comms-agent');
     expect(events[2].ok).toBe(true);
   });
 
-  test('excludes user messages (the feed is what agents did)', () => {
+  test('excludes user messages (the feed is what agents did)', async () => {
     const db = seed();
     db.agentMessages.insert({ id: 'm2', agentId: 'sales-agent', role: 'user', content: 'hello?', toolCalls: [], createdAt: '2026-06-12T04:00:00Z' });
-    const events = recentActivity(db, 50);
+    const events = await recentActivity(db, 50);
     expect(events.some((e) => e.summary === 'hello?')).toBe(false);
   });
 
-  test('honors the limit, keeping the newest', () => {
-    const events = recentActivity(seed(), 2);
+  test('honors the limit, keeping the newest', async () => {
+    const events = await recentActivity(seed(), 2);
     expect(events.map((e) => e.kind)).toEqual(['broadcast', 'message']);
   });
 });

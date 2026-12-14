@@ -147,7 +147,7 @@ export default async function OrgChartPage({ searchParams: searchParamsPromise }
     const ventures = readVentures().map((v) => ({ id: v.id, label: v.label, color: gVentureColor(v.color), kind: v.kind, detail: v.detail, focus: v.focus, brainTag: v.brainTag }));
     return (
       <OrgG
-        dir={buildAgentDirectory(db)}
+        dir={await buildAgentDirectory(db)}
         columns={columns}
         ventures={ventures}
         venture={venture ? ventures.find((v) => v.id === venture.id) ?? null : null}

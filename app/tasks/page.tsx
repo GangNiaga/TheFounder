@@ -29,7 +29,7 @@ export default async function TasksPage(props: { searchParams?: Promise<{ range?
 
   // GladOS tree (glados-ui SPEC S04 §4.3, X5): same data, kit presentation.
   if (treeFor(await getAppearance(), '/tasks') === 'glados') {
-    return <TasksG tasks={tasks} runs={runs} dir={buildAgentDirectory(db)} rangeId={range.id} rangeDays={range.days} rangeLabel={range.label} now={Date.now()} linked={linked} />;
+    return <TasksG tasks={tasks} runs={runs} dir={await buildAgentDirectory(db)} rangeId={range.id} rangeDays={range.days} rangeLabel={range.label} now={Date.now()} linked={linked} />;
   }
 
   return (

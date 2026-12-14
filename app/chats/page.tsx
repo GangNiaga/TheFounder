@@ -10,8 +10,9 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Chats (founderos-ui pages/chats.md): every conversation with every agent in
- * one place. One server read (lib/chats-view.ts: SQLite, the Wizard project
- * store, the model key; no network) feeds whichever tree the appearance picks.
+ * one place. One server read (lib/chats-view.ts: the active durable message
+ * store, the Wizard project store and the model key; no model call) feeds
+ * whichever tree the appearance picks.
  * The Bennett Legacy tree reuses the same view model.
  */
 export default async function ChatsPage({ searchParams: searchParamsPromise }: { searchParams?: Promise<{ agent?: string; sample?: string }> }) {

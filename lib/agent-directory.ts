@@ -7,12 +7,15 @@
  *
  * Runs are capped per agent: the sheet's Run feed shows 20 and the roster
  * card's strip 12, so nothing larger crosses the server/client boundary.
+ * Agent chat history comes from the active durable message store (SQLite or
+ * private Vercel Blob), so every sheet sees the same persisted thread.
  */
 import type { getDb } from '@/lib/data';
 import { agentAvatars } from '@/lib/agent-avatars';
 import { needsSetup } from '@/lib/agent-setup';
 import { LLM_DEFAULT_MODEL } from '@/lib/connectors/llm';
 import type { Agent, AgentCron, AgentMessage, AgentRun, AgentTask, Department, Skill } from '@/lib/schemas';
+import { getAgentMessageStore, type AgentMessageStore } from '@/lib/agent-message-store';
 
 export const RUNS_PER_AGENT = 20;
 
@@ -33,7 +36,10 @@ export type AgentDirectory = {
 
 type Db = ReturnType<typeof getDb>;
 
-export function buildAgentDirectory(db: Db): AgentDirectory {
+export async function buildAgentDirectory(
+  db: Db,
+  opts: { messages?: AgentMessageStore } = {},
+): Promise<AgentDirectory> {
   const agents = db.agents.all();
   const allTasks = db.agentTasks.all();
   const allCrons = db.agentCrons.all();
@@ -41,11 +47,12 @@ export function buildAgentDirectory(db: Db): AgentDirectory {
   const tasksByAgent: Record<string, AgentTask[]> = {};
   const cronsByAgent: Record<string, AgentCron[]> = {};
   const messagesByAgent: Record<string, AgentMessage[]> = {};
+  const messages = opts.messages ?? (await getAgentMessageStore(db));
   for (const a of agents) {
     runsByAgent[a.id] = db.agentRuns.byAgent(a.id).slice(0, RUNS_PER_AGENT);
     tasksByAgent[a.id] = allTasks.filter((t) => t.agentId === a.id);
     cronsByAgent[a.id] = allCrons.filter((c) => c.agentId === a.id);
-    messagesByAgent[a.id] = db.agentMessages.byAgent(a.id);
+    messagesByAgent[a.id] = await messages.byAgent(a.id);
   }
   return {
     agents,

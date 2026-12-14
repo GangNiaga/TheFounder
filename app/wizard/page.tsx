@@ -22,7 +22,7 @@ export default async function WizardPage() {
   // GladOS tree (glados-ui SPEC S04 §4.6, X5): same state hook, kit presentation.
   const tree = treeFor(await getAppearance(), '/wizard');
   if (tree === 'glados') {
-    return <WizardG agents={db.agents.all()} departments={db.departments.all()} initialProjects={readProjects()} initialCrew={buildCrew(db)} dir={buildAgentDirectory(db)} />;
+    return <WizardG agents={db.agents.all()} departments={db.departments.all()} initialProjects={readProjects()} initialCrew={buildCrew(db)} dir={await buildAgentDirectory(db)} />;
   }
   // Bennett Legacy tree (founderos-ui pages/wizard.md): same hook, FO chat shell.
   if (tree === 'legacy') {

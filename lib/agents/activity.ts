@@ -1,20 +1,26 @@
 /**
  * Live agent activity feed. Unions the three things agents actually do — runs,
  * chat replies (assistant + tool turns), and broadcast replies — into one
- * newest-first stream for the /agents page. Read-only; pure projection over the
- * existing repos.
+ * newest-first stream for the /agents page. Read-only; pure projection over
+ * SQLite run/broadcast rows and the active durable agent-message store.
  */
 import { ActivityEventSchema, type ActivityEvent } from '@/lib/schemas';
 import type { GladosDb } from '@/lib/db';
+import { getAgentMessageStore, type AgentMessageStore } from '@/lib/agent-message-store';
 
-export function recentActivity(db: GladosDb, limit = 50): ActivityEvent[] {
+export async function recentActivity(
+  db: GladosDb,
+  limit = 50,
+  opts: { messages?: AgentMessageStore } = {},
+): Promise<ActivityEvent[]> {
   const events: ActivityEvent[] = [];
+  const messages = opts.messages ?? (await getAgentMessageStore(db));
 
   for (const run of db.agentRuns.recent(limit)) {
     events.push({ kind: 'run', agentId: run.agentId, at: run.startedAt, summary: run.summary, ok: run.ok });
   }
 
-  for (const msg of db.agentMessages.recent(limit)) {
+  for (const msg of await messages.recent(limit)) {
     if (msg.role === 'user') continue; // the feed is what the agent did, not what you asked
     const summary =
       msg.role === 'tool'
