@@ -18,7 +18,8 @@ export function BrandLockup({ brand = BRAND, className, width = 320, fallback = 
       alt={brand.name === 'FNDR' ? `FNDR ${String.fromCharCode(0x2014)} Founder` : brand.name}
       width={width}
       height={Math.round((width * 312) / 830)}
-      priority
+      preload
+      fetchPriority="high"
       className={['brand-lockup', className].filter(Boolean).join(' ')}
     />
   );

@@ -108,6 +108,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: SIDEBAR_INIT_SCRIPT }} />
       </head>
       <body>
+        {/* Forced Colors overrides page backgrounds but preserves author filters.
+            This alpha mask recolors FNDR artwork with the adaptive CanvasText
+            system color so the mark remains visible in light and dark HCM. */}
+        <svg aria-hidden="true" focusable="false" width="0" height="0" className="forced-colors-defs">
+          <defs>
+            <filter id="fndr-canvas-text" colorInterpolationFilters="sRGB">
+              <feFlood floodColor="CanvasText" result="forced" />
+              <feComposite in="forced" in2="SourceGraphic" operator="in" />
+            </filter>
+          </defs>
+        </svg>
         {/* Re-applies this browser's theme and mode after a refresh rewrites <html> (components/AppearanceSync.tsx). */}
         <AppearanceSync server={Object.values(htmlAttributes(appearance)).join(' ')} />
         {/* One toast stack for the whole app (SPEC X2): any client component calls useToast(). */}

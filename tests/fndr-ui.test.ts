@@ -121,6 +121,34 @@ describe('FNDR responsive component artwork', () => {
     }
   });
 
+  test('the large lockup preloads at high fetch priority for LCP', () => {
+    const html = renderToStaticMarkup(createElement(BrandLockup));
+    const source = read('components/BrandLockup.tsx');
+
+    expect(html).toContain('fetchPriority="high"');
+    expect(html).not.toContain('loading="lazy"');
+    expect(source).toContain('preload');
+    expect(source).not.toMatch(/\bpriority\b/);
+  });
+
+  test('brand artwork stays visible in Forced Colors Mode', () => {
+    const css = read('app/globals.css');
+    const layout = read('app/layout.tsx');
+
+    expect(layout).toContain('id="fndr-canvas-text"');
+    expect(layout).toContain('floodColor="CanvasText"');
+    expect(css).toContain('@media (forced-colors: active)');
+    expect(css).toContain('filter: url(#fndr-canvas-text);');
+  });
+
+  test('legacy controls keep an outline focus indicator in Forced Colors Mode', () => {
+    const css = read('app/globals.css');
+
+    expect(css).toMatch(
+      /@media \(forced-colors: active\)\s*\{\s*\.l-pressable:focus-visible\s*\{[^}]*outline:\s*2px solid Highlight;[^}]*outline-offset:\s*2px;/,
+    );
+  });
+
   test('brands without a lockup keep their original fallback', () => {
     const html = renderToStaticMarkup(createElement(BrandLockup, { brand: brandFor('glados'), fallback: createElement('span', null, 'Private legacy mark') }));
     expect(html).toBe('<span>Private legacy mark</span>');

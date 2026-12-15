@@ -3016,6 +3016,13 @@ html:not([data-sidebar]):has(.os-sidebar[data-canvas='1']) .os-topbar {
   max-width: 100%;
   height: auto;
 }
+.forced-colors-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
 .os-mark-rail {
   display: none;
 }
@@ -14760,6 +14767,15 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
 :root[data-brand='fndr'][data-ground='white'] .brand-lockup {
   filter: brightness(0);
 }
+
+/* Forced Colors replaces the page Canvas but keeps author filters. Recolor the
+   artwork alpha with CanvasText so FNDR remains visible in light and dark HCM. */
+@media (forced-colors: active) {
+  :root[data-brand='fndr'] .os-mark,
+  :root[data-brand='fndr'] .brand-lockup {
+    filter: url(#fndr-canvas-text);
+  }
+}
 :root[data-theme='daylight'] {
   --bh-node-a: #ffffff;
   --bh-node-b: #f4f5f7;
@@ -15496,6 +15512,13 @@ textarea.lab2c-input { height: auto; min-height: 96px; padding: 10px 12px; line-
   outline: none;
   border-color: var(--l-text);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--l-text) 14%, transparent);
+}
+@media (forced-colors: active) {
+  .l-pressable:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
 }
 .l-pressable:disabled { cursor: not-allowed; transform: none; box-shadow: none; } /* dims its text, not the face (glass phase 2b) */
 .l-btn { height: 26px; padding: 0 10px; border-radius: var(--l-r-ctl); font-size: 10.5px; font-weight: 600; }
